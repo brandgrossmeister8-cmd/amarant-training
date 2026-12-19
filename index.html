@@ -905,6 +905,23 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 #training .characterRoute span{display:flex;align-items:center;gap:9px}
 #training .characterRoute svg{width:24px;height:24px}
 @media(max-width:800px){#training .characterRoute{grid-template-columns:1fr}}
+
+/* AMARANT: first screen works before JS, and the photo is above the action on phones. */
+#home .shopCover{position:relative;overflow:hidden;background-image:url("d978460944dd0767fa05.jpg");background-size:cover;background-position:58% center}
+#home .shopCover img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% center}
+#training>#accessNote{margin:12px 0 20px}
+@media(max-width:767px){
+ main:has(#home:not([hidden])){min-height:0;padding:18px clamp(16px,5vw,28px) 28px}
+ #home{grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+ #home .coverText{display:contents}
+ #home .client{order:0}
+ #home h1{order:1;margin:0;font-size:clamp(38px,10.8vw,58px);line-height:1.05}
+ #home .shopCover{order:2;width:100%;min-height:0;aspect-ratio:1.85/1;background-position:center 36%;border-radius:12px}
+ #home .shopCover img{object-position:center 36%}
+ #home .routes{order:3;margin:0}
+ #home .route{padding:14px 0}
+ #training>#accessNote{margin:10px 0 16px}
+}
 </style><main><!-- Tabler Icons, 3.34.1
 MIT License
 
@@ -1222,7 +1239,7 @@ SOFTWARE.
 <symbol id="sym-circle-check" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" fill="none"/>
   <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
   <path d="M9 12l2 2l4 -4" /></symbol>
-</defs></svg><section id="home" aria-labelledby="homeTitle" hidden>
+</defs></svg><section id="home" aria-labelledby="homeTitle">
   <div class="coverText">
     <div class="client"><img class="brandLogo" src="amarant.png" alt="" width="78" height="78"><span class="brandName">Амарант, Казахстан<small>сеть магазинов здорового образа жизни</small></span></div>
     <h1 id="homeTitle">Материалы<br><span>тренинга</span></h1>
@@ -1237,7 +1254,7 @@ SOFTWARE.
       </a>
     </nav>
   </div>
-  <div class="shopCover" role="img" aria-label="Магазин AMARANT на Момышулы в Шымкенте"></div>
+  <div class="shopCover"><img src="d978460944dd0767fa05.jpg" alt="Магазин AMARANT на Момышулы в Шымкенте" width="1280" loading="eager" fetchpriority="high" decoding="async"></div>
 </section>
 <nav id="portalNav" aria-label="Навигация по тренингу" hidden>
   <a href="#home"><img class="brandLogo" src="amarant.png" alt="" width="78" height="78"><b>Amarant</b><span class="returnLabel">На главную</span></a>
@@ -1571,7 +1588,7 @@ SOFTWARE.
     <div id="pluginList"></div>
   </section>
 </section>
-<aside id="accessNote" aria-label="Доступ и хранение материалов">
+<aside id="accessNote" aria-label="Доступ и хранение материалов" hidden>
   <p>Материалы доступны всем, у кого есть ссылка. Откройте её на любом устройстве с интернетом. Вход не нужен.</p>
   <div class="storageNotice">
     <strong>Где хранятся материалы и результаты работы — обязательно прочитайте</strong>
@@ -1591,7 +1608,7 @@ SOFTWARE.
     </div>
   </details>
 </aside>
-<small>AMARANT &nbsp; / &nbsp; Подготовка к мероприятию</small><nav class="toc" aria-label="Разделы отчёта"><a href="#comparison" id="link-comparison">Анализ конкурентов</a><a href="#market" id="link-market">Анализ рынка</a><a href="#photos" id="link-photos">Фото из магазинов</a></nav><section id="comparison" class="chapter" hidden><h1>Анализ конкурентов</h1>
+<small hidden>AMARANT &nbsp; / &nbsp; Подготовка к мероприятию</small><nav class="toc" aria-label="Разделы отчёта" hidden><a href="#comparison" id="link-comparison">Анализ конкурентов</a><a href="#market" id="link-market">Анализ рынка</a><a href="#photos" id="link-photos">Фото из магазинов</a></nav><section id="comparison" class="chapter" hidden><h1>Анализ конкурентов</h1>
 <nav id="modes" aria-label="Вид сравнения"><button data-mode="detail">По критериям</button><button data-mode="position">Позиционирование всех компаний</button><button data-mode="characters">Площадка и фирменный персонаж</button><button data-mode="occupied">Занятые позиции</button><button data-mode="advantages">Конкурентные преимущества AMARANT</button><button data-mode="choice">Почему выбраны эти конкуренты</button></nav>
 <p id="legend"></p><div id="outside"></div>
 <section id="characters" aria-labelledby="charTitle" hidden>
@@ -3400,7 +3417,9 @@ function showPortal(key){
  const report=!home&&!workshop;
  const access=get('accessNote');
  access.querySelector('details').open=false;
+ access.hidden=home;
  if(home)get('home').querySelector('.routes').before(access);
+ else if(workshop)get('workTitle').after(access);
  else get('portalNav').after(access);
  get('home').hidden=!home;
  get('training').hidden=!workshop;
@@ -3416,14 +3435,6 @@ function showPortal(key){
  get('training').classList.toggle('showPluginGuide',pane?.id==='plugin-guide');
  if(report)return true;
  document.querySelectorAll('.chapter').forEach(section=>{section.hidden=true});
- if(home){
-  const photo=document.querySelector('#photos-2 img');
-  const cover=document.querySelector('.shopCover');
-  if(!cover.style.backgroundImage){
-   photo.loading='eager';
-   cover.style.backgroundImage='url("'+photo.src+'")';
-  }
- }
  if(workshop){
   const rules=pane.id==='rules';
   get('training').classList.toggle('onRules',rules);
