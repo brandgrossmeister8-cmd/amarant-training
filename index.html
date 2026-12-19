@@ -421,8 +421,8 @@ main>#accessNote details[open]>div{max-width:82ch}
 #training :is(input,textarea,select,button,summary,a):focus-visible,.chooseFile:focus-within,.photoBtn:focus-within{outline:2px solid #a3084c;outline-offset:3px}
 #downloadPortrait{display:inline-block}
 .profileMeta,.profileTop{font-size:14px;color:#62555c}
-#portraitReady #writePortrait,#profile #clearCard,#profile .dropPhoto,#portraitReady #removePortrait{padding:3px 0;border:none;text-decoration:underline;text-underline-offset:3px;background:transparent;color:var(--action);min-height:30px}
-#portraitReady #removePortrait,#profile .dropPhoto,#profile #clearCard{color:#694750;font-weight:450}
+#portraitReady #writePortrait,#profile .dropPhoto,#portraitReady #removePortrait{padding:3px 0;border:none;text-decoration:underline;text-underline-offset:3px;background:transparent;color:var(--action);min-height:30px}
+#portraitReady #removePortrait,#profile .dropPhoto{color:#694750;font-weight:450}
 .quickCard{margin-top:9px;padding-top:10px;border-top:1px solid var(--line)}
 .quickCard a{font-size:15px;color:var(--action);font-weight:600}
 #portraitReady #portraitError,#profile #cardMsg{font-weight:550;color:#942043}
@@ -498,6 +498,9 @@ main>#accessNote details[open]>div{max-width:82ch}
 #backupAll{color:white;background:#2c6331;border-color:#2c6331}
 #backupStatus,#importAsk{width:100%;margin:0}
 #backupStatus:empty{display:none}
+#storageWarn{margin:12px 0;padding:12px 14px;border-radius:10px;background:#fff4e8;border:1px solid #e2c39a;color:#6a3d12;font-size:15px;line-height:1.45}
+#storageWarn[hidden]{display:none!important}
+.dropAsk{width:100%}
 #removeWork{border:none;background:none;min-height:0;padding:0;text-decoration:underline;font-size:13px;color:#475f47;font-weight:450}
 #portraitReady{border:0;padding:0;background:none;gap:10px 20px;margin:12px 0 24px}
 #portraitReady .quickCard{margin:0;padding:0;border:none}
@@ -1275,7 +1278,7 @@ SOFTWARE.
         <button id="copyPortrait" type="button" hidden>Скопировать текст</button>
         <label class="chooseFile">
           <span id="chooseLabel">Загрузить портрет</span>
-          <input type="file" id="audienceFile" accept=".doc,.docx,.odt,.rtf,.txt,.md,.pdf,.pptx,.xlsx,.csv,.jpg,.jpeg,.png,.webp" aria-describedby="portraitHint" disabled>
+          <input type="file" id="audienceFile" accept=".doc,.docx,.odt,.rtf,.txt,.md,.pdf,.pptx,.xlsx,.csv,.jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" aria-describedby="portraitHint" disabled>
         </label>
         <button id="removePortrait" type="button" hidden>Удалить</button>
       </div>
@@ -1357,9 +1360,8 @@ SOFTWARE.
         <details id="profile">
           <summary>Моя карточка целевой аудитории</summary>
           <div class="cardInner">
-            <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span><button type="button" id="clearCard">Очистить карточку</button></div>
+            <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span></div>
             <p class="cardMsg" role="alert" id="cardMsg" hidden></p>
-            <div id="clearPanel" class="portraitConfirm" hidden><span>Удалить из этого браузера все поля и изображения карточки?</span><button id="wipeAll">Удалить карточку</button><button id="keepAll">Отмена</button></div>
             <p>Опишите одного типичного покупателя без имени, контактов и других личных данных. Загрузите каждый промпт в <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">свой ChatGPT</a>. Вернитесь сюда и добавьте результат.</p>
             <div class="baseFields">
               <div class="hardGroup" role="group" aria-labelledby="hardTitle">
@@ -2188,9 +2190,11 @@ const workshopLocks=(()=>{
   const gate=el('form');gate.className='dayGate';gate.id='gate'+n;
   gate.autocomplete='off';
   gate.innerHTML='<div class="gateHeading">'+icon+'<h3>День закрыт</h3></div>'+
+   '<p class="gateLead">День '+n+' закрыт. Введите кодовое слово из общего чата Telegram и нажмите «Открыть».</p>'+
    '<label for="pin'+n+'">Кодовое слово</label><div class="gateActions">'+
-   '<input class="gatePin" autocapitalize="none" autocorrect="off" id="pin'+n+'" autocomplete="off" spellcheck="false" maxlength="48" aria-describedby="gateMessage'+n+'">'+
+   '<input class="gatePin" autocapitalize="none" autocorrect="off" id="pin'+n+'" autocomplete="off" spellcheck="false" maxlength="48" aria-describedby="gateLead'+n+' gateMessage'+n+'">'+
    '<button type="submit">Открыть</button></div><p role="status" id="gateMessage'+n+'"></p>';
+  gate.querySelector('.gateLead').id='gateLead'+n;
   page.append(gate,work);
   const input=get('pin'+n),feedback=gate.querySelector('[role=status]'),button=gate.querySelector('button');
   const places=[];
@@ -2318,11 +2322,79 @@ async function copyTrainingText(value,button){
   fallback.select();fallback.onblur=()=>label.remove()
  }
 }
+function fileExt(name){return String(name||'').split('.').pop().toLowerCase()}
+function isHeicFile(file){return /heic|heif/i.test(file?.type||'')||/^(heic|heif)$/.test(fileExt(file?.name))}
+function isQuotaError(err){return !!err&&(err.name==='QuotaExceededError'||err.code===22||/quota/i.test(String(err.message||err)))}
+function storageProblem(err,fallback){
+ return isQuotaError(err)?'В браузере не хватило места для сохранения. Скачайте всю работу, уберите лишние картинки и попробуйте снова.':fallback
+}
+function heicHint(){return 'Формат HEIC с iPhone этот браузер не открыл. Сохраните фото как JPG или PNG и загрузите снова.'}
+function imageReadError(file){
+ return isHeicFile(file)?heicHint():'Не удалось открыть изображение. Выберите файл JPG, PNG или WebP. Если фото с iPhone в формате HEIC, сохраните его как JPG или PNG.'
+}
+function looksLikeImage(file){
+ const ext=fileExt(file?.name),type=String(file?.type||'');
+ return /^(image\/(png|jpeg|jpg|webp|heic|heif))$/i.test(type)||/^(png|jpe?g|webp|heic|heif)$/.test(ext)
+}
+function canvasToBlob(canvas,type,quality){
+ return new Promise((ok,no)=>{
+  if(canvas.toBlob){canvas.toBlob(blob=>blob?ok(blob):no(new Error('blob')),type,quality);return}
+  try{
+   const url=canvas.toDataURL(type,quality),bin=atob(url.split(',')[1]),arr=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+   ok(new Blob([arr],{type}))
+  }catch(err){no(err)}
+ })
+}
+async function decodePicture(blob){
+ if(globalThis.createImageBitmap){
+  try{return await createImageBitmap(blob,{imageOrientation:'from-image'})}catch{}
+  try{return await createImageBitmap(blob)}catch{}
+ }
+ const img=new Image(),url=URL.createObjectURL(blob);
+ try{img.src=url;await img.decode();if(!img.naturalWidth)throw new Error('image');return img}
+ finally{URL.revokeObjectURL(url)}
+}
+async function prepareImage(file){
+ if(!file||!file.size)throw new Error('empty');
+ if(file.size>20*1024*1024)throw Object.assign(new Error('too-big'),{user:'Файл слишком большой. Выберите изображение до 20 МБ или сохраните его как JPG меньшего размера.'});
+ if(!looksLikeImage(file)&&!isHeicFile(file))throw Object.assign(new Error('type'),{user:imageReadError(file)});
+ let picture;
+ try{picture=await decodePicture(file)}
+ catch{throw Object.assign(new Error('decode'),{user:imageReadError(file)})}
+ const width=picture.width||picture.naturalWidth,height=picture.height||picture.naturalHeight;
+ if(!width||!height)throw Object.assign(new Error('decode'),{user:imageReadError(file)});
+ const maxEdge=1920,scale=Math.min(1,maxEdge/Math.max(width,height));
+ const keepOriginal=!isHeicFile(file)&&scale===1&&file.size<=450*1024&&/^image\/(png|jpeg|webp)$/.test(file.type);
+ if(keepOriginal){picture.close?.();return new Blob([file],{type:file.type})}
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+ const ctx=canvas.getContext('2d',{alpha:true});
+ ctx.drawImage(picture,0,0,canvas.width,canvas.height);
+ picture.close?.();
+ const preferPng=!isHeicFile(file)&&file.type==='image/png'&&file.size<=900*1024;
+ let blob=await canvasToBlob(canvas,preferPng?'image/png':'image/jpeg',preferPng?undefined:0.84);
+ if(blob.size>1500*1024)blob=await canvasToBlob(canvas,'image/jpeg',0.72);
+ if(blob.size>2200*1024)blob=await canvasToBlob(canvas,'image/jpeg',0.62);
+ return blob
+}
+function showStorageWarn(text){
+ let box=get('storageWarn');
+ if(!box){
+  box=el('p');box.id='storageWarn';box.setAttribute('role','alert');
+  const host=get('workTitle')||get('training');
+  host?.after(box)
+ }
+ box.hidden=!text;box.textContent=text||''
+}
+function probeLocalStore(){
+ try{localStorage.setItem('amarant.probe','1');localStorage.removeItem('amarant.probe');return true}catch{return false}
+}
 function initPortrait(){
  const box=get('portraitReady'), input=get('audienceFile'),name=get('portraitName'),hint=get('portraitHint'),
   link=get('downloadPortrait'),copy=get('copyPortrait'),remove=get('removePortrait'),msg=get('portraitStatus'),
   err=get('portraitError'),edit=get('portraitEditor'),txt=get('portraitText'),confirm=get('removeCheck');
- const types=/\.(pdf|docx?|odt|txt|md|rtf|xlsx|csv|pptx|jpeg|jpg|webp|png)$/i;
+ const types=/\.(pdf|docx?|odt|txt|md|rtf|xlsx|csv|pptx|jpeg|jpg|webp|png|heic|heif)$/i;
  let db,record,objectURL,channel,seq=0;
  function fail(s){if(s&&get('uploadDrawer'))get('uploadDrawer').open=true;err.textContent=s;err.hidden=!s}
  function busy(state){for(const node of [input,remove,get('writePortrait'),get('saveText'),get('confirmDelete')])node.disabled=state}
@@ -2348,6 +2420,7 @@ function initPortrait(){
  function sessionOnly(){
   db=null;
   get('portraitPrivacy').textContent='Хранение в браузере недоступно. Файл останется только до перезагрузки страницы.';
+  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
  }
  function transaction(mode,action){
   return new Promise((resolve,reject)=>{
@@ -2366,15 +2439,27 @@ function initPortrait(){
  }
  async function change(file){
   fail('');msg.textContent='';
-  if(file&&(!types.test(file.name)||!file.size)){fail('Выберите непустой документ, таблицу или изображение. Например, PDF, DOCX, TXT, XLSX, PNG или JPG.');return}
+  if(file&&(!types.test(file.name)||!file.size)){
+   fail(isHeicFile(file)?heicHint():'Выберите непустой документ, таблицу или изображение. Например, PDF, DOCX, TXT, XLSX, PNG или JPG. Фото HEIC с iPhone сначала сохраните как JPG или PNG.');
+   return
+  }
+  if(file&&file.size>12*1024*1024&&!looksLikeImage(file)){fail('Файл слишком большой. Выберите документ до 12 МБ.');return}
   busy(true);seq++;
   try{
-   const item=file?{name:file.name,bytes:await file.arrayBuffer()}:null;
+   let item=null;
+   if(file){
+    if(looksLikeImage(file)||isHeicFile(file)){
+     const blob=await prepareImage(file);
+     const ext=blob.type==='image/png'?'.png':blob.type==='image/webp'?'.webp':'.jpg';
+     const base=file.name.replace(/\.[^.]+$/,'')||'Портрет';
+     item={name:base+ext,bytes:await blob.arrayBuffer()}
+    }else item={name:file.name,bytes:await file.arrayBuffer()}
+   }
    if(db)await transaction('readwrite',store=>item?store.put(item,'audience'):store.delete('audience'));
    show(item);closeEditor();
    if(db)channel?.postMessage('refresh');
    if(!item)msg.textContent='Портрет удалён из этого браузера.';
-  }catch{fail(file?'Сохранить файл не удалось. Проверьте свободное место в браузере или выберите файл меньшего размера.':'Не удалось удалить файл. Обновите страницу и повторите попытку.')}
+  }catch(err){fail(err?.user|| (file?storageProblem(err,'Сохранить файл не удалось. Проверьте свободное место в браузере или выберите файл меньшего размера.'):'Не удалось удалить файл. Обновите страницу и повторите попытку.'))}
   finally{busy(false)}
  }
  input.onchange=()=>{const file=input.files[0];input.value='';if(file)change(file)};
@@ -2400,11 +2485,12 @@ function initPortrait(){
     req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject()
    });
    db.onversionchange=()=>{db.close();sessionOnly()};
+   try{navigator.storage?.persist?.()}catch{}
    try{channel=new BroadcastChannel('amarant-workshop-profile');channel.onmessage=refresh}catch{}
    await refresh();
    window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
   }catch{sessionOnly();show(null)}
-  finally{busy(false)}
+  finally{if(!probeLocalStore())sessionOnly();busy(false)}
  })()
 }
 initPortrait();
@@ -2726,11 +2812,12 @@ function audienceWorkshop(){
   };
   manual.oncopy=()=>{if(manual.selectionStart===0&&manual.selectionEnd===manual.value.length){
    copiedByHand=manual.value;hint.textContent='Теперь нажмите «Сгенерировать в GPT».'}};
-  launch.onclick=async e=>{
+   launch.onclick=async e=>{
    if(!validate()){e.preventDefault();return}
    const prompt=compose();
    if(retryOpen===prompt||copiedByHand===prompt){reset();return}
    e.preventDefault();
+   const chat=window.open('about:blank','_blank');
    try{
     await navigator.clipboard.writeText(prompt);
    }catch{
@@ -2738,17 +2825,19 @@ function audienceWorkshop(){
     let copied=false;
     try{copied=document.execCommand('copy')}catch{}
     if(!copied){
+     if(chat)chat.close();
      hint.textContent='Браузер не разрешил копирование. Скопируйте выделенный текст (Ctrl+C или ⌘+C) и снова нажмите «Сгенерировать в GPT».';
      return
     }
    }
    reset();
-   if(compose()!==prompt){hint.textContent='Портрет изменился. Нажмите «Сгенерировать в GPT» ещё раз.';return}
-   const chat=window.open('about:blank','_blank');
-   if(!chat){retryOpen=prompt;hint.textContent='Текст скопирован. Нажмите «Сгенерировать в GPT» ещё раз, чтобы открыть чат.';return}
+   if(compose()!==prompt){if(chat)chat.close();hint.textContent='Портрет изменился. Нажмите «Сгенерировать в GPT» ещё раз.';return}
+   if(!chat){retryOpen=prompt;hint.textContent='Текст скопирован. Браузер не открыл новое окно. Нажмите «Сгенерировать в GPT» ещё раз или откройте chatgpt.com сами и вставьте текст.';return}
    chat.opener=null;
-   const meta=chat.document.createElement('meta');meta.name='referrer';meta.content='no-referrer';chat.document.head.append(meta);
-   chat.location.replace(launch.href);
+   try{
+    const meta=chat.document.createElement('meta');meta.name='referrer';meta.content='no-referrer';chat.document.head.append(meta);
+    chat.location.replace(launch.href);
+   }catch{chat.location.href=launch.href}
   };
   steps.append(save,launch,help,hint,manual);wrap.append(steps);
   return {save,reset}
@@ -2907,7 +2996,19 @@ function audienceWorkshop(){
 // Read Markdown and tab-delimited rows without executing markup pasted from a chat.
 function answerBlocks(text){
  const lines=text.replace(/\r\n?/g,'\n').split('\n'),blocks=[];
- const pipes=s=>s.trim().replace(/^\||(?<!\\)\|$/g,'').split(/(?<!\\)\|/).map(x=>x.trim().replace(/\\\|/g,'|').replace(/<br\s*\/?>/gi,'\n'));
+ const pipes=s=>{
+  const raw=s.trim(),cells=[];let cur='',slash=false;
+  for(const ch of raw){
+   if(slash){cur+=ch;slash=false;continue}
+   if(ch==='\\'){slash=true;cur+=ch;continue}
+   if(ch==='|'){cells.push(cur);cur='';continue}
+   cur+=ch
+  }
+  cells.push(cur);
+  if(cells.length&&!cells[0].trim())cells.shift();
+  if(cells.length&&!cells[cells.length-1].trim())cells.pop();
+  return cells.map(x=>x.trim().replace(/\\\|/g,'|').replace(/<br\s*\/?>/gi,'\n'))
+ };
  const rule=row=>row.length>1&&row.every(x=>/^:?-{1,}:?$/.test(x));
  for(let i=0;i<lines.length;){
   const line=lines[i],tab=line.includes('\t'),md=!tab&&line.includes('|')&&rule(pipes(lines[i+1]||''));
@@ -3134,7 +3235,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   })
  }
  function offline(){
-  canSave=false;get('saveLabel').textContent='Автосохранение недоступно. Скачайте всю работу перед выходом.';state.textContent='Работа без сохранения. Скачайте результат до закрытия страницы.'
+  canSave=false;get('saveLabel').textContent='Автосохранение недоступно. Скачайте всю работу перед выходом.';state.textContent='Работа без сохранения. Скачайте результат до закрытия страницы.';
+  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
  }
  async function storeState(delta={}){
   if(!canSave)return;
@@ -3147,15 +3249,15 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      if(value)s.put(value,id);else s.delete(id);
      return
     }
-    if(delta.clear){for(const k of ['1','2','3','4','5','6','7','8','peer','portrait-woman','portrait-man','result-imageTask'])s.delete(k);s.put({values,selection},'form')}
-    else{
-     s.put({values,selection},'form');
-     for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
-    }
+    s.put({values,selection},'form');
+    for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
    });
-   if(outstanding===1&&canSave){get('saveLabel').textContent='Сохранено только в этом браузере';state.textContent=delta.clear?'Карточка очищена':'Сохранено в этом браузере'}
+   if(outstanding===1&&canSave){get('saveLabel').textContent='Сохранено только в этом браузере';state.textContent='Сохранено в этом браузере'}
    bus?.postMessage('changed')
-  }catch{offline();error('Не удалось сохранить изменения. Скачайте всю работу перед выходом.')}finally{outstanding--;if(!outstanding)for(let i=1;i<=4;i++)memoMark('memo'+i)}
+  }catch(err){
+   if(isQuotaError(err)){error(storageProblem(err));state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
+   else{offline();error('Не удалось сохранить изменения. Скачайте всю работу перед выходом.')}
+  }finally{outstanding--;if(!outstanding)for(let i=1;i<=4;i++)memoMark('memo'+i)}
  }
  function caption(role){return role==='man'?'Мужчина':role==='woman'?'Женщина':'Выбранный портрет'}
  function resetURLs(){for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()}
@@ -3177,9 +3279,21 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    tile.append(el('b',caption(role)));
    if(id)tile.append(thumb(id));else{const blank=el('div','Фотография не загружена');blank.className='emptyFrame';tile.append(blank)}
    pick.append(document.createTextNode(id?'Заменить фотографию':'Загрузить фотографию'),input);
-   input.type='file';input.accept='image/png,image/jpeg,image/webp';input.disabled=working;input.setAttribute('aria-label','Загрузить фотографию: '+caption(role));
+   input.type='file';input.accept='image/png,image/jpeg,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';input.disabled=working;input.setAttribute('aria-label','Загрузить фотографию: '+caption(role));
    input.onchange=e=>addPortrait(e.target,role);tile.append(pick);
-   if(id){const del=el('button','Убрать');del.type='button';del.className='dropPhoto';del.onclick=()=>{delete selection[id];paint();storeState()};tile.append(del)}
+   if(id){
+    const del=el('button','Убрать');del.type='button';del.className='dropPhoto';
+    del.onclick=()=>{
+     tile.querySelector('.dropAsk')?.remove();
+     const ask=el('div');ask.className='portraitConfirm dropAsk';
+     ask.append(el('span','Убрать эту фотографию из карточки?'));
+     const yes=el('button','Да, убрать'),no=el('button','Отмена');yes.type=no.type='button';
+     yes.onclick=()=>{delete selection[id];paint();storeState()};
+     no.onclick=()=>{ask.remove();del.focus()};
+     ask.append(yes,no);tile.append(ask);yes.focus()
+    };
+    tile.append(del)
+   }
    gallery.append(tile)
   }
   const picked=Object.keys(selection).filter(id=>photos.has(id)&&(roles.includes(selection[id])||(selection[id]==='one'&&!any())));
@@ -3193,12 +3307,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  }
  async function checkedImages(files){
   const pending=[];
-   for(const file of files){
-    if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error();
-    const blob=new Blob([file],{type:file.type}),test=new Image(),url=URL.createObjectURL(blob);
-    try{test.src=url;await test.decode();if(!test.naturalWidth)throw new Error()}finally{URL.revokeObjectURL(url)}
-    pending.push(blob)
-   }
+  for(const file of files)pending.push(await prepareImage(file));
   return pending
  }
  const topicKeys=['character','gifts','merchandising','packaging','ads','sampling','giveaways'];
@@ -3208,13 +3317,13 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const panel=el('div'),heading=el('div'),label=el('strong','Визуализация'),count=el('span'),gallery=el('div'),pick=el('label'),input=el('input'),status=el('p');
   panel.className='topicVisuals';panel.setAttribute('role','group');panel.setAttribute('aria-label','Визуализация · '+title);
   heading.className='visualHead';gallery.className='visualGrid';count.className='visualCount';
-  pick.className='photoBtn';input.type='file';input.multiple=true;input.accept='image/png,image/jpeg,image/webp';
+  pick.className='photoBtn';input.type='file';input.multiple=true;input.accept='image/png,image/jpeg,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
   input.setAttribute('aria-label','Добавить изображения · '+title);
   const btnText=el('span','Добавить картинки');
   pick.append(glyph('photo'),btnText,input);
   heading.append(label,count,pick);
   status.setAttribute('role','status');
-  panel.append(heading,el('p','По желанию добавьте до 10 картинок. Подойдут JPG, PNG и WebP.'),gallery,status);
+  panel.append(heading,el('p','По желанию добавьте до 10 картинок. Подойдут JPG, PNG и WebP. Фото HEIC с iPhone сначала сохраните как JPG или PNG.'),gallery,status);
   host.append(panel);
   const entries=()=>keys.filter(k=>visuals.has(k)).map(k=>[k,visuals.get(k)]);
   function render(){
@@ -3225,10 +3334,19 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     const tile=el('figure'),img=thumb(key),actions=el('figcaption'),save=el('a','Скачать'),del=el('button','Убрать');
     img.alt=title+' · '+(i+1);save.download=title+' '+(i+1)+'.'+blob.type.split('/')[1];save.href=img.src;
     del.type='button';del.setAttribute('aria-label','Убрать изображение '+(i+1)+' · '+title);
-    del.onclick=async()=>{
+    del.onclick=()=>{
      if(working)return;
-     visuals.delete(key);URL.revokeObjectURL(urls.get(key));urls.delete(key);
-     status.textContent='';render();refreshResume();await storeState({photos:[key]})
+     tile.querySelector('.dropAsk')?.remove();
+     const ask=el('div');ask.className='portraitConfirm dropAsk';
+     ask.append(el('span','Убрать это изображение из темы?'));
+     const yes=el('button','Да, убрать'),no=el('button','Отмена');yes.type=no.type='button';
+     yes.onclick=async()=>{
+      if(working)return;
+      visuals.delete(key);URL.revokeObjectURL(urls.get(key));urls.delete(key);
+      status.textContent='';render();refreshResume();await storeState({photos:[key]})
+     };
+     no.onclick=()=>{ask.remove();del.focus()};
+     ask.append(yes,no);tile.append(ask);yes.focus()
     };
     actions.append(save,del);tile.append(img,actions);gallery.append(tile)
    })
@@ -3243,8 +3361,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     const pending=await checkedImages(files),added=free.slice(0,pending.length);
     added.forEach((key,i)=>visuals.set(key,pending[i]));
     await storeState({photos:added});
-    status.textContent=canSave?'':'Скачайте всю работу перед выходом. Браузер не сохранил картинки.'
-   }catch{status.textContent='Не удалось открыть картинки. Выберите файлы JPG, PNG или WebP.'}
+    status.textContent=canSave?'Картинки добавлены.':'Скачайте всю работу перед выходом. Браузер не сохранил картинки.'
+   }catch(err){status.textContent=err?.user||imageReadError(files[0])}
    finally{working=false;render();refreshResume()}
   };
   return {topic,title,entries,render,status,keys}
@@ -3261,8 +3379,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(urls.has(id))URL.revokeObjectURL(urls.get(id));urls.delete(id);
    photos.set(id,blob);selection[id]=role;
    await storeState({photos:[id]});
-   msg.textContent='Фотография добавлена.'
-  }catch{msg.textContent='Не удалось прочитать изображение. Выберите фотографии в формате JPG, PNG или WebP.'}
+   msg.textContent=canSave?'Фотография добавлена.':'Фотография добавлена, но браузер её не сохранил. Скачайте всю работу перед выходом.'
+  }catch(err){msg.textContent=err?.user||imageReadError(files[0])}
   finally{working=false;paint()}
  }
  function changeSex(previous){
@@ -3279,14 +3397,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  get('series').onchange=update;
  function clearForm(){
   fields.forEach(id=>get(id).value=id==='sex'?'any':'');
-  get('finalPosition').value='';get('finalPlatform').value='';
   get('result-imageTask').value='';results.find(r=>r.topic==='imageTask').mark(true);
-  get('series').value='0';selection={};photos.clear();resetURLs();renderVisuals();paint();error('');get('picMessage').textContent='';
-  get('clearPanel').hidden=true
+  get('series').value='0';selection={};photos.clear();resetURLs();renderVisuals();paint();error('');get('picMessage').textContent=''
  }
- get('clearCard').onclick=()=>{get('clearPanel').hidden=false;get('wipeAll').focus()};
- get('keepAll').onclick=()=>get('clearPanel').hidden=true;
- get('wipeAll').onclick=()=>{clearForm();storeState({clear:true})};
  function snapshot(){return Object.fromEntries(allFields.map(id=>[id,get(id).value]))}
  const notice=get('backupStatus'),ask=get('importAsk'),accept=get('acceptBackup'),clearWork=el('button','Удалить всю работу из браузера');
  clearWork.id='removeWork';get('training').append(clearWork);
@@ -3398,7 +3511,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     req.onsuccess=()=>ok(req.result);req.onerror=no;req.onblocked=no
    });
    await restore();canSave=true;for(let i=1;i<=4;i++)memoMark('memo'+i);state.textContent='Личная карточка в этом браузере';
+   try{navigator.storage?.persist?.()}catch{}
    try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=()=>{if(canSave&&!outstanding&&!working)restore().catch(offline)}}catch{}
+   if(!probeLocalStore())offline();
   }catch{offline();renderVisuals();paint()}
   finally{form.dataset.ready='yes';get('backupAll').disabled=false;get('training').inert=false}
  })()
@@ -3407,8 +3522,18 @@ audienceWorkshop();
 const amarantTitle=document.querySelector('meta[property="og:title"]').content;
 workshopLocks.start();
 function showPortal(key){
+ const requested=key;
  const closed=workshopLocks.guarded(key);
  if(closed)key=closed.id;
+ if(closed){
+  const lead=closed.querySelector('.gateLead'),day=closed.id.split('-')[1];
+  if(lead){
+   const heading=requested&&get(requested)?.querySelector('h1,h2,h3')?.textContent?.trim();
+   if(day==='1'&&requested&&!['day-1','training','rules'].includes(requested)){
+    lead.textContent='Раздел «'+(heading||'материалы')+'» откроется после кодового слова Дня 1. Введите слово из общего чата Telegram и нажмите «Открыть».';
+   }else lead.textContent='День '+day+' закрыт. Введите кодовое слово из общего чата Telegram и нажмите «Открыть».';
+  }
+ }
  const home=!key||key==='home';
  if(get(key)?.closest('#profile')){showPhase(key);get('profile').open=true}
  else if(['training','day-1','audience'].includes(key))get('profile').open=false;
