@@ -721,7 +721,16 @@ main>#accessNote details[open]>div{max-width:82ch}
 .taskTable th{font-size:14px;font-weight:700;text-align:left;color:#304e33;padding:0 8px}
 .taskTable th.taskDelCol,.taskTable td.taskDelCell{width:44px;padding:0}
 .taskTable td{padding:0 4px;vertical-align:top}
-#training .taskTable textarea{margin:0;min-height:48px;resize:vertical;width:100%;box-sizing:border-box;font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#training .taskTable textarea,#training .taskTable input{margin:0;min-height:48px;width:100%;box-sizing:border-box;font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #cabfc5;border-radius:8px;padding:10px 12px;background:#fff;color:inherit}
+#training .taskTable textarea{resize:none;overflow:hidden;display:block;overflow-wrap:anywhere}
+#training .taskTable input[type=date]{height:48px;padding:8px 10px;display:block}
+#training .taskTable input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.75}
+#training .taskTable .taskLegacyNote{display:block;font-size:12px;line-height:1.3;color:#6b5560;margin-top:3px;overflow-wrap:anywhere}
+.taskTable{table-layout:fixed}
+.taskTable th:first-child{width:auto}
+.taskTable th:nth-child(2),.taskTable td.taskCellWho{width:170px}
+.taskTable th:nth-child(3),.taskTable td.taskCellWhen{width:160px}
+.taskTable th.taskDelCol,.taskTable td.taskDelCell{width:44px}
 .taskLabel{display:none}
 .taskDel{width:40px;height:44px;border:0;background:transparent;color:#8a6b78;font-size:24px;line-height:1;cursor:pointer;border-radius:8px}
 .taskDel:hover,.taskDel:focus-visible{background:#f7e9ef;color:#970748}
@@ -735,7 +744,9 @@ main>#accessNote details[open]>div{max-width:82ch}
  .taskTable colgroup,.taskTable thead{display:none}
  .taskTable tr{position:relative;border:1px solid #cfe1c8;border-radius:10px;padding:8px 44px 8px 8px;margin:0 0 10px;background:#fcfefb}
  .taskTable td{padding:3px 0}
- .taskTable td.taskDelCell{position:absolute;top:4px;right:2px;width:40px}
+ .taskTable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:2px 8px;padding:8px}
+ .taskTable td.taskCellWhat{grid-column:1/-1}
+ .taskTable td.taskDelCell{position:static;width:40px;align-self:end}
  .taskLabel{display:block;font-size:13px;font-weight:700;color:#304e33;margin:2px 0 3px}
  #training .taskActions button{width:100%}
 }
@@ -1414,7 +1425,7 @@ SOFTWARE.
             </div>
             <div class="exercise" id="imageTask">
               <h4>Визуальный портрет</h4>
-              <p>Создайте в ChatGPT фотографии покупателей и сохраните их на устройстве.</p>
+              <p>Создайте в ChatGPT фотографии покупателей: вы получите восемь вариантов. Выберите один лучший портрет, сохраните его на устройстве и загрузите сюда.</p>
               <label class="sexLabel" for="photoMode">Сколько фотографий загрузить? <select id="photoMode"><option value="woman">Одну — женщину</option><option value="man">Одну — мужчину</option><option value="any">Две — женщину и мужчину</option></select></label>
               <select id="series" hidden aria-hidden="true"><option value="0">0</option></select>
               <div id="imagePrompt"></div>
@@ -2563,6 +2574,9 @@ function parseTasks(raw){
 function filledTasks(raw){return parseTasks(raw).filter(r=>(r.what+r.who+r.when).trim())}
 function serializeTasks(rows){return rows.some(r=>(r.what+r.who+r.when).trim())?JSON.stringify(rows):''}
 function drawTasks(){for(let i=1;i<=4;i++)taskCards[i]?.draw()}
+function growTasks(){for(let i=1;i<=4;i++)taskCards[i]?.grow()}
+window.addEventListener('resize',()=>growTasks());
+window.addEventListener('hashchange',()=>setTimeout(growTasks,0));
 const tasksKey='amarant.tasks.v1';
 function rememberTasks(){
  try{const saved={};let any=false;for(let i=1;i<=4;i++){const v=get('memo'+i).value;if(v){saved['memo'+i]=v;any=true}}if(any)localStorage.setItem(tasksKey,JSON.stringify(saved));else localStorage.removeItem(tasksKey)}catch{}
@@ -2571,9 +2585,10 @@ function restoreTasks(){
  let saved={};try{saved=JSON.parse(localStorage.getItem(tasksKey)||'{}')}catch{}
  for(let i=1;i<=4;i++){const f=get('memo'+i);if(!f.value&&typeof saved['memo'+i]==='string'&&saved['memo'+i])f.value=saved['memo'+i]}
 }
+function taskWhenText(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v??'').trim());return m?m[3]+'.'+m[2]+'.'+m[1]:String(v??'')}
 const taskCell=s=>String(s).replace(/\\/g,'\\\\').replace(/\|/g,'\\|').replace(/\r?\n/g,'<br>');
-function tasksMarkdown(rows){return ['| Что | Кто | Когда |','| --- | --- | --- |',...rows.map(r=>'| '+taskCell(r.what)+' | '+taskCell(r.who)+' | '+taskCell(r.when)+' |')].join('\n')}
-function tasksText(day){const rows=filledTasks(get('memo'+day).value.trim());return rows.length?'Задачник: что, кто и когда — День '+day+'\n'+rows.map(r=>'- '+[r.what,r.who,r.when].map(x=>x.replace(/\s*\n\s*/g,' ')).join(' | ')).join('\n'):''}
+function tasksMarkdown(rows){return ['| Что сделать | Ответственный | Срок |','| --- | --- | --- |',...rows.map(r=>'| '+taskCell(r.what)+' | '+taskCell(r.who)+' | '+taskCell(taskWhenText(r.when))+' |')].join('\n')}
+function tasksText(day){const rows=filledTasks(get('memo'+day).value.trim());return rows.length?'Задачник: что, кто и когда — День '+day+'\n'+rows.map(r=>'- '+[r.what,r.who,taskWhenText(r.when)].map(x=>x.replace(/\s*\n\s*/g,' ')).join(' | ')).join('\n'):''}
 function makeGuides(){
  const h=get('workTitle');
  const label=el('div');label.className='backupBar';label.id='backupBar';
@@ -2628,8 +2643,11 @@ function makeGuides(){
   const field=el('textarea');field.id='memo'+i;field.hidden=true;field.className='taskHidden';field.tabIndex=-1;field.setAttribute('aria-hidden','true');
   const scroll=el('div');scroll.className='taskScroll';
   const table=el('table');table.className='taskTable';table.setAttribute('aria-labelledby',title.id);
-  const cols=['Что','Кто','Когда'],keys=['what','who','when'],hints=['Что сделать','Кто отвечает','К какому сроку'];
-  const thead=el('thead'),hrow=el('tr');
+  const cols=['Что сделать','Ответственный','Срок'],keys=['what','who','when'],hints=['Что сделать','Имя / роль',''];
+  const colgroup=el('colgroup');for(const c of ['taskColWhat','taskColWho','taskColWhen','taskColDel']){const col=el('col');col.className=c;colgroup.append(col)}
+  const isoDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v??'').trim());
+  const grow=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight))+'px'};
+  const thead=el('thead'),hrow=el('tr');table.append(colgroup);
   for(const c of cols){const th=el('th',c);th.scope='col';hrow.append(th)}
   const thx=el('th');thx.className='taskDelCol';hrow.append(thx);thead.append(hrow);
   const tbody=el('tbody');table.append(thead,tbody);scroll.append(table);
@@ -2637,17 +2655,39 @@ function makeGuides(){
   const add=el('button','+ Добавить задачу');add.type='button';add.className='taskAdd';
   const dl=el('button','Скачать задачник Дня '+i);dl.type='button';dl.className='taskDownload';dl.id='taskDownload'+i;dl.prepend(glyph('download'));
   actions.append(add,dl);
-  const readRows=()=>Array.from(tbody.children).map(tr=>{const row={};keys.forEach((k,j)=>row[k]=tr.children[j].querySelector('textarea').value);return row});
+  const readRows=()=>Array.from(tbody.children).map(tr=>{const row={};keys.forEach((k,j)=>{const f=tr.children[j].querySelector('textarea,input');row[k]=f.dataset.legacy&&!f.value?f.dataset.legacy:f.value});return row});
+  const growAll=()=>tbody.querySelectorAll('textarea').forEach(t=>{if(t.offsetParent!==null)grow(t)});
   const commit=()=>{field.value=serializeTasks(readRows());field.dispatchEvent(new Event('input',{bubbles:true}))};
   const refreshDl=()=>{dl.hidden=!filledTasks(field.value).length};
   function makeRow(row,index){
    const tr=el('tr');
    keys.forEach((k,j)=>{
-    const td=el('td');td.dataset.label=cols[j];
+    const td=el('td');td.dataset.label=cols[j];td.classList.add('taskCell'+k[0].toUpperCase()+k.slice(1));
     const lab=el('span',cols[j]);lab.className='taskLabel';lab.setAttribute('aria-hidden','true');
-    const t=el('textarea');t.rows=2;t.autocomplete='off';t.placeholder=hints[j];t.value=row[k]||'';
+    const value=row[k]||'';
+    let t;
+    if(k==='when'&&(value.trim()===''||isoDate(value))){
+     t=el('input');t.type='date';t.value=value.trim()
+    }else if(k==='when'){
+     t=el('input');t.type='text';t.autocomplete='off';t.placeholder='Срок';t.value=value;t.dataset.legacy=value;
+     t.title='Прежняя запись срока. Нажмите, чтобы выбрать дату в календаре.';
+     const note=el('span','Прежняя запись: '+value);note.className='taskLegacyNote';
+     t.addEventListener('focus',()=>{if(t.type==='text'){t.type='date';t.value=''}});
+     t.addEventListener('blur',()=>{if(t.type==='date'&&!t.value){t.type='text';t.value=t.dataset.legacy||''}});
+     td.append(lab,t,note);note.hidden=false;
+     t.setAttribute('aria-label',cols[j]+', задача '+(index+1)+', День '+i);
+     t.addEventListener('input',()=>{if(t.type==='date'&&t.value){delete t.dataset.legacy;note.hidden=true}commit();refreshDl()});
+     t.addEventListener('change',()=>{if(t.type==='date'&&t.value){delete t.dataset.legacy;note.hidden=true}commit();refreshDl()});
+     tr.append(td);return
+    }else if(k==='who'){
+     t=el('input');t.type='text';t.autocomplete='off';t.placeholder=hints[j];t.value=value
+    }else{
+     t=el('textarea');t.rows=1;t.autocomplete='off';t.placeholder=hints[j];t.value=value;
+     t.addEventListener('input',()=>grow(t))
+    }
     t.setAttribute('aria-label',cols[j]+', задача '+(index+1)+', День '+i);
     t.addEventListener('input',()=>{commit();refreshDl()});
+    if(k==='when')t.addEventListener('change',()=>{commit();refreshDl()});
     td.append(lab,t);tr.append(td)
    });
    const td=el('td');td.className='taskDelCell';
@@ -2656,17 +2696,17 @@ function makeGuides(){
     const rows=readRows();
     if(rows.length>1)rows.splice(index,1);else rows[0]=blankTask();
     drawRows(rows);commit();refreshDl();
-    const focusRow=tbody.children[Math.min(index,tbody.children.length-1)];focusRow?.querySelector('textarea').focus()
+    const focusRow=tbody.children[Math.min(index,tbody.children.length-1)];focusRow?.querySelector('textarea,input').focus()
    };
    td.append(x);tr.append(td);return tr
   }
   function drawRows(rows){
-   tbody.replaceChildren(...rows.map(makeRow));
+   tbody.replaceChildren(...rows.map(makeRow));growAll();
    Array.from(tbody.querySelectorAll('.taskDel')).forEach(x=>{x.hidden=rows.length===1&&!rows.some(r=>r.what||r.who||r.when)})
   }
   add.onclick=()=>{const rows=readRows();rows.push(blankTask());drawRows(rows);tbody.lastElementChild.querySelector('textarea').focus()};
   dl.onclick=()=>{document.dispatchEvent(new CustomEvent('amarant-task-download',{detail:i}))};
-  taskCards[i]={draw(){drawRows(parseTasks(field.value));refreshDl()}};
+  taskCards[i]={draw(){drawRows(parseTasks(field.value));refreshDl()},grow:growAll};
   memo.append(heading,desc,example,field,scroll,actions);
    const notes=el('div');notes.className='myMemo dayNotes';
    const notesHead=el('div'),notesTitle=el('label','Мои заметки по тренингу — День '+i),notesStatus=el('span');
@@ -2857,10 +2897,11 @@ function audienceWorkshop(){
   if(n<3){
    const goal=n===1?'Составь поведенческий портрет. Покажи, как черты характера проявляются в поведении, как покупатель реагирует, что ему нравится и что не нравится.':'Составь речевой портрет. Реплики приводи как примеры, не выдавай их за цитаты покупателей.';
    const attached=readyText()?'\n\nГотовый портрет аудитории\n'+readyText():'';
-   return goal+' Опирайся на данные портрета. Не выдумывай личные данные.\n\n'+fillTemplate(firstDay[n-1])+attached
+   return goal+' Опирайся на данные портрета. Не выдумывай личные данные.\n\n'+fillTemplate(firstDay[n-1]||'')+attached
   }
-  const task=any()?'Создай два отдельных изображения: портрет женщины и портрет мужчины. Не объединяй их в коллаж. Если можно создать только одно изображение за раз, сначала создай женщину, затем по просьбе — мужчину.':'Создай один портрет: '+gender()+'.';
-  return context+task+'\n'+firstDay[2]+'\n'+' Создай фотореалистичный вертикальный портрет 4:5 в стиле репортажной фотографии. В каждом кадре один вымышленный покупатель. Лицо хорошо видно. Сохрани естественное освещение, фактуру кожи и волос, живую мимику и естественное положение рук. Исключи рисунки, иллюстрации, мультяшную стилизацию, 3D-рендеры и глянцевую ретушь. Покажи характер через позу, выражение лица, одежду и детали ситуации покупки. Не добавляй надписей, логотипов и номеров в кадр. Не приписывай человеку заболевания. Избегай стереотипов.';
+  const task=any()?'Создай восемь разных вариантов портрета: четыре разные женщины и четыре разных мужчины.':'Создай восемь разных вариантов портрета: '+gender()+', все восемь — '+(val('sex')==='man'?'мужчины':'женщины')+'.';
+  const eight=' Сделай именно восемь разных вариантов, а не один: каждый вариант — отдельное изображение со своим человеком, внешностью, позой и ситуацией покупки. Если получится сделать только одно изображение за раз, продолжай создавать следующие варианты по одному, пока не будет восемь. Из этих восьми вариантов я выберу один лучший портрет.';
+  return context+task+(firstDay[2]?'\n'+firstDay[2]:'')+'\n'+' Создай фотореалистичный вертикальный портрет 4:5 в стиле репортажной фотографии. В каждом кадре один вымышленный покупатель. Лицо хорошо видно. Сохрани естественное освещение, фактуру кожи и волос, живую мимику и естественное положение рук. Исключи рисунки, иллюстрации, мультяшную стилизацию, 3D-рендеры и глянцевую ретушь. Покажи характер через позу, выражение лица, одежду и детали ситуации покупки. Не добавляй надписей, логотипов и номеров в кадр. Не приписывай человеку заболевания. Избегай стереотипов.'+eight;
  }
  function download(blob,name){
   const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -2910,41 +2951,33 @@ function audienceWorkshop(){
   };
   manual.oncopy=()=>{if(manual.selectionStart===0&&manual.selectionEnd===manual.value.length){
    copiedByHand=manual.value;hint.textContent='Теперь нажмите «Сгенерировать в GPT».'}};
-   launch.onclick=async e=>{
+   function copyNow(text){
+    const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.setAttribute('aria-hidden','true');area.tabIndex=-1;
+    area.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;';
+    const active=document.activeElement;document.body.append(area);
+    let ok=false;
+    try{area.focus({preventScroll:true});area.select();area.setSelectionRange(0,text.length);ok=document.execCommand('copy')}catch{}
+    area.remove();try{active?.focus?.({preventScroll:true})}catch{}
+    return ok
+   }
+   // ChatGPT открывает сама ссылка <a href="https://chatgpt.com/" target="_blank">: переход по ссылке браузер не блокирует.
+   // Здесь только синхронно копируем промпт и никогда не отменяем переход (без preventDefault и window.open).
+   launch.onclick=e=>{
+   if(e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
    if(!validate()){e.preventDefault();return}
    let prompt;
    try{prompt=compose()}catch{return}
-   if(retryOpen===prompt||copiedByHand===prompt){reset();return}
-   e.preventDefault();
-   let chat=null;
-   try{chat=window.open('about:blank','_blank')}catch{}
-   let copied=false;
-   try{await navigator.clipboard.writeText(prompt);copied=true}catch{
-    manual.hidden=false;manual.value=prompt;manual.focus();manual.select();
-    try{copied=document.execCommand('copy')}catch{}
-   }
    reset();
-   let changed=false;try{changed=compose()!==prompt}catch{}
-   if(changed){if(chat)try{chat.close()}catch{};hint.textContent='Портрет изменился. Нажмите «Сгенерировать в GPT» ещё раз.';return}
-   let opened=false;
-   if(chat&&!chat.closed){
-    try{chat.location.replace(launch.href);opened=true}catch{try{chat.location.href=launch.href;opened=true}catch{}}
-    try{chat.opener=null}catch{}
-   }
-   if(!opened){
-    if(chat)try{chat.close()}catch{}
-    try{const link=el('a');link.href=launch.href;link.target='_blank';link.rel='noopener noreferrer';document.body.append(link);link.click();link.remove();opened=true}catch{}
-   }
-   if(!opened){
-    retryOpen=prompt;
-    hint.textContent=(copied?'Текст скопирован. ':'')+'Браузер не открыл новое окно. Нажмите «Сгенерировать в GPT» ещё раз или откройте chatgpt.com сами'+(copied?' и вставьте текст.':'.');
-    if(!copied){manual.hidden=false;manual.value=prompt}
-    return
-   }
+   let copied=copyNow(prompt);
    if(!copied){
-    copiedByHand='';
-    manual.hidden=false;manual.value=prompt;manual.focus();manual.select();
-    hint.textContent='Браузер не разрешил копирование автоматически. Скопируйте выделенный текст (Ctrl+C или ⌘+C) и вставьте его в открывшийся ChatGPT.';
+    manual.hidden=false;manual.value=prompt;
+    try{manual.focus({preventScroll:true});manual.select();copied=document.execCommand('copy')}catch{}
+   }
+   if(copied){manual.hidden=true;hint.textContent='Текст скопирован. В открывшемся ChatGPT вставьте его и отправьте.'}
+   else{
+    manual.hidden=false;manual.value=prompt;
+    try{navigator.clipboard?.writeText(prompt).then(()=>{hint.textContent='Текст скопирован. В открывшемся ChatGPT вставьте его и отправьте.'},()=>{})}catch{}
+    hint.textContent='Если текст не вставился в ChatGPT, скопируйте выделенный текст ниже (Ctrl+C или ⌘+C) и вставьте его в чат.';
    }
   };
   steps.append(save,launch,help,hint,manual);wrap.append(steps);
@@ -3118,8 +3151,38 @@ function answerBlocks(text){
   return cells.map(x=>x.trim().replace(/\\\|/g,'|').replace(/<br\s*\/?>/gi,'\n'))
  };
  const rule=row=>row.length>1&&row.every(x=>/^:?-{1,}:?$/.test(x));
+ const keyValue=line=>{
+  let s=line.trim();
+  if(!s||/^\|/.test(s)||s.includes('\t'))return null;
+  s=s.replace(/^(?:\d{1,3}[.)]|[-*•–—])\s+/,'');
+  const m=/^(?:\*\*|__)?\s*([^:*_|\t]{1,60}?)\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.+)$/.exec(s);
+  if(!m)return null;
+  const key=m[1].replace(/\*\*|__/g,'').trim(),value=m[2].trim();
+  if(!key||!value||!/[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(key)||/^https?$/i.test(key)||key.split(/\s+/).length>6)return null;
+  return [key,value]
+ };
+ const isBreak=line=>/^\s*(?:#{1,6}\s|\||.*\t)/.test(line);
+ const kvTableAt=start=>{
+  const rows=[];let i=start,last=-1;
+  while(i<lines.length){
+   const line=lines[i];
+   if(!line.trim()){i++;continue}
+   if(isBreak(line))break;
+   const kv=keyValue(line);
+   if(kv){rows.push(kv);last=i;i++;continue}
+   if(!rows.length)break;
+   let j=i;while(j<lines.length&&!lines[j].trim())j++;
+   if(j<lines.length&&keyValue(lines[j])&&!isBreak(lines[j])){rows[rows.length-1][1]+='\n'+line.trim();last=i;i++;continue}
+   break
+  }
+  return rows.length>=2?{rows,next:last+1}:null
+ };
  for(let i=0;i<lines.length;){
   const line=lines[i],tab=line.includes('\t'),md=!tab&&line.includes('|')&&rule(pipes(lines[i+1]||''));
+  if(!md&&!tab){
+   const kv=kvTableAt(i);
+   if(kv){blocks.push([['Пункт','Описание'],...kv.rows]);i=kv.next;continue}
+  }
   if(md||tab){
    const cells=s=>tab?s.split('\t').map(x=>x.trim()):pipes(s);
    const rows=[cells(line)];i+=md?2:1;
@@ -3235,7 +3298,7 @@ function writeAnswer(title,text,final,finalLabel='Финальное позиц�
   const borders=['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="5" w:color="DFD6DA"/>').join('');
   return '<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="'+width+'"/><w:tblBorders>'+borders+'</w:tblBorders></w:tblPr><w:tblGrid>'+rows[0].map(()=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+rows.map((r,i)=>'<w:tr>'+(i?'':'<w:trPr><w:tblHeader/></w:trPr>')+r.map(cell=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/><w:shd w:fill="'+(!i?'A20651':i%2?'FFFFFF':'F4F8F1')+'"/></w:tcPr>'+para(cell,21,i?'30242A':'FFFFFF',!i)+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl><w:p/>'
  }
- const body=para('AMARANT   /   Казахстан',20,'386333',true)+para(title,34,'A20651',true)+blocks.map(b=>typeof b==='string'?para(b):table(b)).join('')+(final?para(finalLabel,23,'386333',true)+para(final,28,'A20651',true):'')+(extras?[1,2,3,4].map(i=>{const v=val('dayNote'+i),t=filledTasks(val('memo'+i));return (t.length?para('Задачник: что, кто и когда — День '+i,23,'386333',true)+table([['Что','Кто','Когда'],...t.map(r=>[r.what,r.who,r.when])]):'')+(v?para('Мои заметки по тренингу — День '+i,23,'386333',true)+v.split('\n').map(line=>para(line)).join(''):'')}).join(''):'');
+ const body=para('AMARANT   /   Казахстан',20,'386333',true)+para(title,34,'A20651',true)+blocks.map(b=>typeof b==='string'?para(b):table(b)).join('')+(final?para(finalLabel,23,'386333',true)+para(final,28,'A20651',true):'')+(extras?[1,2,3,4].map(i=>{const v=val('dayNote'+i),t=filledTasks(val('memo'+i));return (t.length?para('Задачник: что, кто и когда — День '+i,23,'386333',true)+table([['Что сделать','Ответственный','Срок'],...t.map(r=>[r.what,r.who,taskWhenText(r.when)])]):'')+(v?para('Мои заметки по тренингу — День '+i,23,'386333',true)+v.split('\n').map(line=>para(line)).join(''):'')}).join(''):'');
  const size=wide?'w:w="16838" w:h="11906" w:orient="landscape"':'w:w="11906" w:h="16838"';
  const file=wordFile({
   '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
@@ -3251,7 +3314,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  preview.className='answerTable';save.type='button';save.className='saveWord';save.prepend(glyph('download'));
  const refresh=()=>{
   save.hidden=!field.value.trim()&&!final?.value.trim();
-  preview.hidden=!/[\t|]/.test(field.value)||!answerBlocks(field.value).some(Array.isArray);
+  preview.hidden=!answerBlocks(field.value).some(Array.isArray);
   preview.innerHTML=preview.hidden?'':answerHTML(field.value,numberTables)
  };
  save.onclick=()=>writeAnswer(title,final?.value.trim()?'':field.value,final?.value.trim(),finalLabel,numberTables);
