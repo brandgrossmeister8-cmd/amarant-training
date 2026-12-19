@@ -421,8 +421,8 @@ main>#accessNote details[open]>div{max-width:82ch}
 #training :is(input,textarea,select,button,summary,a):focus-visible,.chooseFile:focus-within,.photoBtn:focus-within{outline:2px solid #a3084c;outline-offset:3px}
 #downloadPortrait{display:inline-block}
 .profileMeta,.profileTop{font-size:14px;color:#62555c}
-#portraitReady #writePortrait,#profile #clearCard,#profile .dropPhoto,#portraitReady #removePortrait{padding:3px 0;border:none;text-decoration:underline;text-underline-offset:3px;background:transparent;color:var(--action);min-height:30px}
-#portraitReady #removePortrait,#profile .dropPhoto,#profile #clearCard{color:#694750;font-weight:450}
+#portraitReady #writePortrait,#profile .dropPhoto,#portraitReady #removePortrait{padding:3px 0;border:none;text-decoration:underline;text-underline-offset:3px;background:transparent;color:var(--action);min-height:30px}
+#portraitReady #removePortrait,#profile .dropPhoto{color:#694750;font-weight:450}
 .quickCard{margin-top:9px;padding-top:10px;border-top:1px solid var(--line)}
 .quickCard a{font-size:15px;color:var(--action);font-weight:600}
 #portraitReady #portraitError,#profile #cardMsg{font-weight:550;color:#942043}
@@ -488,7 +488,7 @@ main>#accessNote details[open]>div{max-width:82ch}
 #workNav a span{display:grid;gap:3px;font-size:15px;line-height:1.1}
 #workNav small{color:inherit;font-weight:450;font-size:13px}
 #workNav .guideIcon{width:26px;height:26px}
-.backupBar,.backupControls,.backupActions,#importAsk,#restoreAsk,.phaseNav,.daySwitch,#portraitReady{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.backupBar,.backupControls,#importAsk,.phaseNav,.daySwitch,#portraitReady{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .backupBar{padding:14px 18px;background:#edf6ea;border-radius:12px;font-size:14px;color:#294c2c}
 .backupMessage{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;flex:1 1 270px;line-height:1.35}
 .backupMessage svg{grid-row:span 2;width:32px;height:32px}
@@ -496,7 +496,7 @@ main>#accessNote details[open]>div{max-width:82ch}
 .backupBar button,.backupBar .photoBtn,.startJourney,.phaseNav a,.daySwitch a,.resume,#profile .promptGuide a[target],#profile .promptGuide button[id],.quickCard a{display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;background:white;border-radius:8px;cursor:pointer;font:600 15px/1.26 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #d6cdd1;color:var(--ink);padding:10px 14px;min-height:44px}
 .backupBar button,.backupBar .photoBtn{font-size:14px;padding:9px 10px;border-color:#bfceba}
 #backupAll{color:white;background:#2c6331;border-color:#2c6331}
-#backupStatus,#importAsk,#restoreAsk{width:100%;margin:0}
+#backupStatus,#importAsk{width:100%;margin:0}
 #backupStatus:empty{display:none}
 #storageWarn{margin:12px 0;padding:12px 14px;border-radius:10px;background:#fff4e8;border:1px solid #e2c39a;color:#6a3d12;font-size:15px;line-height:1.45}
 #storageWarn[hidden]{display:none!important}
@@ -561,9 +561,9 @@ main>#accessNote details[open]>div{max-width:82ch}
 
  #workNav small{font-weight:600;font-size:14px}
  .backupBar{padding:12px;gap:8px}
- .backupControls,.backupActions{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+ .backupControls{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
  .backupBar button,.backupBar .photoBtn{font-size:13px;padding:8px 4px;gap:3px}
- .backupControls svg,.backupActions svg{display:none}
+ .backupControls svg{display:none}
  .backupMessage{gap:3px 7px;font-size:13px}
  .backupMessage strong{font-size:15px}
  .progressSteps{gap:3px}
@@ -589,8 +589,8 @@ main>#accessNote details[open]>div{max-width:82ch}
 #training a.forward[aria-disabled=true]{background:#e8e4e6;cursor:default}
 #training .promptGuide details{min-width:0}
 #training .quickCard a{color:var(--action);border-color:#e4bbce}
-#training .backupControls:has(#backupAll[hidden]),#training .backupActions:has(#backupAll[hidden]){display:flex;width:auto}
-#training .backupControls:has(#backupAll[hidden]) .photoBtn,#training .backupActions:has(#backupAll[hidden]) .photoBtn{padding:9px 13px}
+#training .backupControls:has(#backupAll[hidden]){display:flex;width:auto}
+#training .backupControls:has(#backupAll[hidden]) .photoBtn{padding:9px 13px}
 #resume{margin-top:12px}
 @media(max-width:680px){
  #training #portraitReady{gap:4px 12px}
@@ -1341,7 +1341,6 @@ SOFTWARE.
         <p>Проверьте, что перенесли на сайт нужные тексты и картинки. То, что осталось только в ChatGPT или плагине, в файл не попадёт.</p>
         <p>Нажмите <b>«Скачать всю работу»</b> в любой день. Сайт соберёт в один файл все заполненные темы, картинки и решения за все дни. В папке «Загрузки» откройте «AMARANT — моя работа». Файл можно читать без интернета.</p>
         <p>Можно скачать всё один раз в конце тренинга. Для подстраховки сохраняйте копию каждый вечер. Если вы добавили новые материалы, скачайте файл ещё раз. Предыдущая копия не обновится.</p>
-        <p>Если нужно продолжить в другом браузере, скачайте «Резервную копию». На новом устройстве откройте сайт, введите кодовое слово и нажмите «Восстановить из копии».</p>
         <p>Ведущая не получает записи автоматически. На общем компьютере записи видны другим пользователям того же профиля браузера. После тренинга скачайте файл, проверьте его и удалите записи с общего компьютера.</p>
       </div>
     </div>
@@ -1361,9 +1360,8 @@ SOFTWARE.
         <details id="profile">
           <summary>Моя карточка целевой аудитории</summary>
           <div class="cardInner">
-            <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span><button type="button" id="clearCard">Очистить карточку</button></div>
+            <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span></div>
             <p class="cardMsg" role="alert" id="cardMsg" hidden></p>
-            <div id="clearPanel" class="portraitConfirm" hidden><span>Удалить из этого браузера поля и изображения карточки целевой аудитории? Финальное позиционирование, финальная площадка и записи следующих дней сохранятся.</span><button id="wipeAll">Удалить карточку</button><button id="keepAll">Отмена</button></div>
             <p>Опишите одного типичного покупателя без имени, контактов и других личных данных. Загрузите каждый промпт в <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">свой ChatGPT</a>. Вернитесь сюда и добавьте результат.</p>
             <div class="baseFields">
               <div class="hardGroup" role="group" aria-labelledby="hardTitle">
@@ -1599,13 +1597,12 @@ SOFTWARE.
     <p>Ваши записи, загруженные файлы и изображения сохраняются только в браузере на том устройстве, где вы работаете. На сервере портала база данных для ваших результатов не используется.</p>
     <p>Если открыть ссылку в другом браузере, профиле браузера или на другом устройстве, ваши записи там не появятся. На время работы используйте одно устройство и один браузер.</p>
     <p>В процессе работы можно нажать «Скачать всю работу». Файл сохранится на устройстве, обычно в папке «Загрузки». Откройте его и проверьте, что всё нужное сохранилось. После новых изменений скачайте свежую копию.</p>
-    <p>Чтобы перенести работу в другой браузер или на другое устройство, скачайте «Резервную копию» и на новом месте нажмите «Восстановить из копии». Файл для чтения и файл для восстановления — разные: HTML, Word и TXT открываются для просмотра, а JSON-копия возвращает записи на сайт.</p>
   </div>
   <details>
     <summary>Подробнее о хранении и скачивании</summary>
     <div>
       <p><strong>Материалы тренинга</strong> размещены на этом сайте. Их можно открыть по ссылке на другом компьютере или телефоне; ваши личные записи туда не перенесутся.</p>
-      <p><strong>Скачанные файлы</strong> ищите на устройстве, с которого их скачали, обычно в папке «Загрузки». Кнопка «Скачать всю работу» сохранит ваши тексты, изображения и записи в одном файле. Его можно открыть в браузере без интернета. Кнопка «Скачать резервную копию» сохранит файл, из которого работу можно вернуть на сайт.</p>
+      <p><strong>Скачанные файлы</strong> ищите на устройстве, с которого их скачали, обычно в папке «Загрузки». Кнопка «Скачать всю работу» сохранит ваши тексты, изображения и записи в одном файле. Его можно открыть в браузере без интернета.</p>
       <p><strong>Личные данные и результаты.</strong> На сайте нет личных кабинетов. Хранение персональных данных участников и сохранение результатов в базе знаний не предусмотрены. Портрет, записи и изображения хранятся только в этом браузере. На общем устройстве они видны всем, кто использует тот же профиль браузера. Сохраните копию и удалите свою работу перед выходом.</p>
       <p><strong>Настройки таблицы.</strong> Сайт также запоминает порядок столбцов с конкурентами в этом браузере. На другие устройства он не переносится.</p>
       <p>Если очистить данные сайта в настройках браузера, ваши записи могут исчезнуть. Если вы работаете в режиме инкогнито — отдельном окне браузера для приватного просмотра, — записи могут удалиться после закрытия всех таких окон. Для работы на портале используйте обычное окно браузера.</p>
@@ -2329,7 +2326,7 @@ function fileExt(name){return String(name||'').split('.').pop().toLowerCase()}
 function isHeicFile(file){return /heic|heif/i.test(file?.type||'')||/^(heic|heif)$/.test(fileExt(file?.name))}
 function isQuotaError(err){return !!err&&(err.name==='QuotaExceededError'||err.code===22||/quota/i.test(String(err.message||err)))}
 function storageProblem(err,fallback){
- return isQuotaError(err)?'В браузере не хватило места для сохранения. Скачайте резервную копию, уберите лишние картинки и попробуйте снова.':fallback
+ return isQuotaError(err)?'В браузере не хватило места для сохранения. Скачайте всю работу, уберите лишние картинки и попробуйте снова.':fallback
 }
 function heicHint(){return 'Формат HEIC с iPhone этот браузер не открыл. Сохраните фото как JPG или PNG и загрузите снова.'}
 function imageReadError(file){
@@ -2423,7 +2420,7 @@ function initPortrait(){
  function sessionOnly(){
   db=null;
   get('portraitPrivacy').textContent='Хранение в браузере недоступно. Файл останется только до перезагрузки страницы.';
-  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте резервную копию перед закрытием страницы.')
+  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
  }
  function transaction(mode,action){
   return new Promise((resolve,reject)=>{
@@ -2524,11 +2521,11 @@ const workIcons=['user-search','palette','building-store','speakerphone','messag
 function makeGuides(){
  const h=get('workTitle');
  const label=el('div');label.className='backupBar';label.id='backupBar';
- label.innerHTML='<div class="backupMessage"><strong id="saveLabel">Автосохранение только в этом браузере</strong><span>Продолжайте на этом устройстве. Для другого браузера сохраните резервную копию.</span></div><div class="backupActions"><button id="backupAll" disabled>Скачать всю работу</button><button id="saveBackup" type="button" disabled>Скачать резервную копию</button><label class="photoBtn" id="restoreLabel">Восстановить из копии<input type="file" id="restoreFile" accept="application/json,.json"></label></div><p id="backupStatus" role="status"></p><div id="importAsk" hidden><span>Удалить все записи, файлы и портреты за четыре дня из этого браузера?</span><button id="acceptBackup">Удалить всю работу</button> <button id="declineBackup">Отмена</button></div><div id="restoreAsk" hidden><span>Восстановить работу из выбранного файла? Текущие записи в этом браузере будут заменены.</span><button id="acceptRestore" type="button">Восстановить</button> <button id="declineRestore" type="button">Отмена</button></div>';
+ label.innerHTML='<div class="backupMessage"><strong id="saveLabel">Автосохранение только в этом браузере</strong><span>Продолжайте на этом устройстве. В другом браузере ваших записей не будет.</span></div><button id="backupAll" disabled>Скачать всю работу</button><p id="backupStatus" role="status"></p><div id="importAsk" hidden><span>Удалить все записи, файлы и портреты за четыре дня из этого браузера?</span><button id="acceptBackup">Удалить всю работу</button> <button id="declineBackup">Отмена</button></div>';
  label.querySelector('.backupMessage').prepend(glyph('device-laptop'));
- const downloadHint=el('span','HTML для чтения, JSON — чтобы вернуть работу на сайт');downloadHint.id='downloadHint';
+ const downloadHint=el('span','Один файл за все дни');downloadHint.id='downloadHint';
  label.querySelector('.backupMessage').append(downloadHint);
- h.after(label);get('backupAll').prepend(glyph('download'));get('saveBackup').prepend(glyph('download'));
+ h.after(label);get('backupAll').prepend(glyph('download'));
  const wrap=el('div'),rulesLink=guidedLink('rules','Правила работы','clipboard-list');
  rulesLink.id='rulesLink';wrap.className='workHeading';h.before(wrap);wrap.append(h,rulesLink);
  get('rules').querySelectorAll('.ruleFlow h3').forEach((heading,index)=>{
@@ -3239,7 +3236,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  }
  function offline(){
   canSave=false;get('saveLabel').textContent='Автосохранение недоступно. Скачайте всю работу перед выходом.';state.textContent='Работа без сохранения. Скачайте результат до закрытия страницы.';
-  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте резервную копию перед закрытием страницы.')
+  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
  }
  async function storeState(delta={}){
   if(!canSave)return;
@@ -3252,13 +3249,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      if(value)s.put(value,id);else s.delete(id);
      return
     }
-    if(delta.clear){for(const k of ['1','2','3','4','5','6','7','8','peer','portrait-woman','portrait-man','result-imageTask'])s.delete(k);s.put({values,selection},'form')}
-    else{
-     s.put({values,selection},'form');
-     for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
-    }
+    s.put({values,selection},'form');
+    for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
    });
-   if(outstanding===1&&canSave){get('saveLabel').textContent='Сохранено только в этом браузере';state.textContent=delta.clear?'Карточка очищена':'Сохранено в этом браузере'}
+   if(outstanding===1&&canSave){get('saveLabel').textContent='Сохранено только в этом браузере';state.textContent='Сохранено в этом браузере'}
    bus?.postMessage('changed')
   }catch(err){
    if(isQuotaError(err)){error(storageProblem(err));state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
@@ -3404,12 +3398,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  function clearForm(){
   fields.forEach(id=>get(id).value=id==='sex'?'any':'');
   get('result-imageTask').value='';results.find(r=>r.topic==='imageTask').mark(true);
-  get('series').value='0';selection={};photos.clear();resetURLs();renderVisuals();paint();error('');get('picMessage').textContent='';
-  get('clearPanel').hidden=true
+  get('series').value='0';selection={};photos.clear();resetURLs();renderVisuals();paint();error('');get('picMessage').textContent=''
  }
- get('clearCard').onclick=()=>{get('clearPanel').hidden=false;get('wipeAll').focus()};
- get('keepAll').onclick=()=>get('clearPanel').hidden=true;
- get('wipeAll').onclick=()=>{clearForm();storeState({clear:true})};
  function snapshot(){return Object.fromEntries(allFields.map(id=>[id,get(id).value]))}
  const notice=get('backupStatus'),ask=get('importAsk'),accept=get('acceptBackup'),clearWork=el('button','Удалить всю работу из браузера');
  clearWork.id='removeWork';get('training').append(clearWork);
@@ -3418,7 +3408,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const hasCard=!any()||photos.size||fields.some(k=>k!=='sex'&&val(k));
   const filledResult=results.find(r=>r.field.value.trim());
   get('resume').hidden=!(filledResult||visuals.size||hasCard||portraitAPI.current()||allFields.some(k=>!['series','sex'].includes(k)&&val(k)));
-  clearWork.hidden=get('resume').hidden;get('backupAll').hidden=get('saveBackup').hidden=get('downloadHint').hidden=get('resume').hidden;get('resume').href=hasCard?get('startJourney').href:filledResult?'#'+filledResult.topic:'#day-1';
+  clearWork.hidden=get('resume').hidden;get('backupAll').hidden=get('downloadHint').hidden=get('resume').hidden;get('resume').href=hasCard?get('startJourney').href:filledResult?'#'+filledResult.topic:'#day-1';
  }
  function valueFor(id,values){return values[id]??(id==='sex'?'any':id==='series'?'0':'')}
  function applyForm(data){
@@ -3443,121 +3433,6 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
   previews.forEach(fn=>fn());renderVisuals();paint()
  }
- const restoreAsk=get('restoreAsk'),restoreFile=get('restoreFile');
- let pendingRestore=null;
- function blobToBackup(blob){
-  return pictureData(blob).then(url=>({type:blob.type||'application/octet-stream',data:String(url).split(',')[1]||''}))
- }
- function backupToBlob(item){
-  if(!item||typeof item.data!=='string'||!item.data)throw new Error('image');
-  const bin=atob(item.data),arr=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-  return new Blob([arr],{type:item.type||'application/octet-stream'})
- }
- function backupToPortrait(item){
-  if(!item||typeof item.name!=='string'||typeof item.data!=='string')throw new Error('portrait');
-  const bin=atob(item.data),arr=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-  return {name:item.name,bytes:arr.buffer}
- }
- function readBackup(raw){
-  let data;
-  try{data=JSON.parse(raw)}catch{throw new Error('Этот файл не похож на резервную копию AMARANT. Выберите JSON-файл, скачанный кнопкой «Скачать резервную копию».')}
-  if(!data||data.format!=='amarant-workshop-backup'||data.version!==1||typeof data.values!=='object'||!data.values){
-   throw new Error('Файл повреждён или создан другой программой. Нужна резервная копия AMARANT.')
-  }
-  return data
- }
- async function collectBackup(){
-  const portrait=portraitAPI.current();
-  const photoEntries={},visualEntries={},resultEntries={};
-  for(const [id,blob] of photos)photoEntries[id]=await blobToBackup(blob);
-  for(const [id,blob] of visuals)visualEntries[id]=await blobToBackup(blob);
-  for(const {field} of results)if(field.value)resultEntries[field.id]=field.value;
-  let rivals=null;
-  try{rivals=localStorage.getItem(orderKey)}catch{}
-  return {
-   format:'amarant-workshop-backup',version:1,savedAt:new Date().toISOString(),
-   values:snapshot(),selection:{...selection},results:resultEntries,
-   photos:photoEntries,visuals:visualEntries,
-   portrait:portrait?{name:portrait.name,data:await blobToBackup(new Blob([portrait.bytes])).then(x=>x.data)}:null,
-   local:{rivals}
-  }
- }
- async function applyBackup(data){
-  const photoMap=new Map(),visualMap=new Map();
-  for(const [id,item] of Object.entries(data.photos||{})){
-   if(!/^(peer|[1-8]|portrait-(?:woman|man))$/.test(id))continue;
-   photoMap.set(id,backupToBlob(item))
-  }
-  for(const view of topicViews)for(const key of view.keys){
-   if(data.visuals?.[key])visualMap.set(key,backupToBlob(data.visuals[key]))
-  }
-  const portrait=data.portrait?backupToPortrait(data.portrait):null;
-  const resultMap=new Map(Object.entries(data.results||{}).filter(([id,value])=>/^result-/.test(id)&&typeof value==='string'));
-  if(db){
-   await tx('readwrite',s=>{
-    s.clear();
-    s.put({values:data.values,selection:data.selection||{}},'form');
-    for(const [id,value] of resultMap)s.put(value,id);
-    for(const [id,blob] of photoMap)s.put(blob,id);
-    for(const [id,blob] of visualMap)s.put(blob,id);
-    if(portrait)s.put(portrait,'audience');
-    return s.get('form')
-   });
-   portraitAPI.restore(portrait);
-   await restore()
-  }else{
-   resetURLs();photos.clear();visuals.clear();
-   applyForm({values:data.values,selection:data.selection||{}});
-   readResults(resultMap);
-   for(const [id,blob] of photoMap)photos.set(id,blob);
-   for(const [id,blob] of visualMap)visuals.set(id,blob);
-   portraitAPI.restore(portrait);renderVisuals();paint()
-  }
-  try{
-   if(data.local?.rivals)localStorage.setItem(orderKey,data.local.rivals);
-   else localStorage.removeItem(orderKey)
-  }catch{}
-  canSave=!!db;
-  if(canSave){state.textContent='Личная карточка в этом браузере';get('saveLabel').textContent='Сохранено только в этом браузере'}
- }
- get('saveBackup').onclick=async()=>{
-  if(working||portraitAPI.busy()){notice.textContent='Дождитесь загрузки файлов и нажмите ещё раз.';return}
-  if(get('saveBackup').hidden){notice.textContent='Пока сохранять нечего. Добавьте результат, запись или картинку.';return}
-  get('saveBackup').disabled=true;notice.textContent='Собираем резервную копию…';
-  try{
-   const payload=await collectBackup();
-   download(new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'}),'AMARANT — резервная копия.json');
-   notice.textContent='Резервная копия сохранена. Этот JSON-файл можно восстановить на сайте в другом браузере.'
-  }catch{notice.textContent='Не удалось создать резервную копию. Скачайте всю работу и попробуйте ещё раз.'}
-  finally{get('saveBackup').disabled=false}
- };
- restoreFile.onchange=async()=>{
-  const file=restoreFile.files[0];restoreFile.value='';
-  restoreAsk.hidden=true;pendingRestore=null;
-  if(!file)return;
-  if(file.size>40*1024*1024){notice.textContent='Файл слишком большой для восстановления. Выберите резервную копию AMARANT.';return}
-  notice.textContent='Проверяем резервную копию…';
-  try{
-   pendingRestore=readBackup(await file.text());
-   restoreAsk.hidden=false;get('acceptRestore').focus();
-   notice.textContent='Файл подходит. Подтвердите восстановление, если хотите заменить текущие записи.'
-  }catch(err){notice.textContent=err.message||'Не удалось прочитать файл резервной копии.'}
- };
- get('declineRestore').onclick=()=>{restoreAsk.hidden=true;pendingRestore=null;notice.textContent=''};
- get('acceptRestore').onclick=async()=>{
-  if(!pendingRestore){restoreAsk.hidden=true;return}
-  if(working||portraitAPI.busy()){notice.textContent='Подождите, пока загрузятся изображения и файлы.';return}
-  get('acceptRestore').disabled=true;get('training').inert=true;
-  try{
-   await applyBackup(pendingRestore);
-   restoreAsk.hidden=true;pendingRestore=null;
-   notice.textContent='Работа восстановлена из резервной копии. Проверьте тексты и картинки.';
-   bus?.postMessage('changed')
-  }catch{notice.textContent='Не удалось восстановить работу. Текущие записи не изменены, если восстановление прервалось до сохранения. Обновите страницу и попробуйте снова.'}
-  finally{get('acceptRestore').disabled=false;get('training').inert=false}
- };
  get('backupAll').onclick=async()=>{
   if(working||portraitAPI.busy()){notice.textContent='Дождитесь загрузки файлов и нажмите ещё раз.';return}
   if(get('backupAll').hidden){notice.textContent='Пока скачивать нечего. Добавьте результат, запись или картинку.';return}
@@ -3624,7 +3499,6 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(db)await tx('readwrite',s=>s.clear());
    visuals.clear();readResults(new Map());clearForm();portraitAPI.restore(null);applyForm(null);paint();bus?.postMessage('changed');ask.hidden=true;
    if(db){canSave=true;state.textContent=get('saveLabel').textContent='Автосохранение только в этом браузере'}
-   restoreAsk.hidden=true;pendingRestore=null;
    notice.textContent='Работа удалена из браузера.'
   }catch{notice.textContent='Не удалось удалить работу.'}
   finally{accept.disabled=false;get('training').inert=false}
@@ -3641,7 +3515,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=()=>{if(canSave&&!outstanding&&!working)restore().catch(offline)}}catch{}
    if(!probeLocalStore())offline();
   }catch{offline();renderVisuals();paint()}
-  finally{form.dataset.ready='yes';get('backupAll').disabled=false;get('saveBackup').disabled=false;get('training').inert=false}
+  finally{form.dataset.ready='yes';get('backupAll').disabled=false;get('training').inert=false}
  })()
 }
 audienceWorkshop();
