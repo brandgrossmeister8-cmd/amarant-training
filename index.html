@@ -701,6 +701,8 @@ main>#accessNote details[open]>div{max-width:82ch}
 .ruleExamples{grid-template-columns:repeat(2,minmax(0,1fr))}
 #rules .ruleExamples article{padding-left:17px;border-left:4px solid var(--pink)}
 #rules .ruleExamples article+article{border-left-color:#77b965}
+#rules .ruleExamples{grid-template-columns:repeat(3,minmax(0,1fr))}#rules .ruleExamples article+article+article{border-left-color:#c47d12}
+@media(max-width:900px){#rules .ruleExamples{grid-template-columns:minmax(0,1fr)}}
 #rules .ruleExample,#training .myMemo .memoExample{font-size:15px;padding:10px 12px;border-radius:8px;background:#fff2f7;color:#553b46;margin-top:10px}
 #rules .ruleExamples article+article .ruleExample,#training .myMemo .memoExample{background:#eef6eb;color:#304e33}
 #rules .ruleFinish{display:flex;gap:12px;margin:12px 0;background:#faf6ee;border-color:#ede1cb}
@@ -985,7 +987,6 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .manualNote{background:#fff5e3;border-left:4px solid #c47d12;border-radius:8px;padding:10px 14px;margin:10px 0;color:#4a3410;font-size:15px;line-height:1.45}
 .manualNote.manualSmall{display:block;padding:7px 11px;margin:4px 0 8px;font-size:14px}
 .gptNote{display:inline-block;background:#edf6ea;border-left:4px solid #3d7a3f;border-radius:8px;padding:7px 12px;margin:8px 0;color:#234829;font-size:15px}
-#verbPrompt[hidden]{display:none!important}
 #training .steps #occupied{counter-increment:none;padding:16px 18px;border-bottom:1px solid #cfe0d6}
 #training .steps #occupied:before{content:none;display:none}
 #training #occupied{margin:14px 0 18px;padding:16px 18px;max-width:none;background:#f6faf7;border:1px solid #cfe0d6;border-radius:14px;scroll-margin-top:12px}
@@ -993,6 +994,22 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 #training #occupied p{overflow-wrap:anywhere}
 #modes .modeLink{display:inline-flex;align-items:center;font-size:16px;font-weight:650;padding:11px 16px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;color:var(--ink,#231f20);text-decoration:none}
 @media(max-width:720px){#training #occupied{padding:12px}#modes .modeLink{font-size:14px;padding:8px 10px}}
+
+.dayDownloads{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin:6px 0 18px;padding:16px 18px;border:2px solid #bd075d;border-radius:16px;background:#fff6fa}
+.dayDownloads button{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:1 1 260px;min-height:64px;padding:14px 22px;border-radius:12px;border:2px solid #bd075d;background:#bd075d;color:#fff;font:750 clamp(19px,2.2vw,24px)/1.25 system-ui,-apple-system,sans-serif;cursor:pointer;text-align:center}
+.dayDownloads button.dayDlAll{background:#fff;color:#970748}
+.dayDownloads button:hover{box-shadow:0 0 0 3px #b90d5d44}
+.dayDownloads .dayDlStatus{flex-basis:100%;margin:0;font-size:15px;color:#235624}
+.dayDownloads .dayDlStatus:empty{display:none}
+@media(max-width:560px){.dayDownloads{padding:12px}.dayDownloads button{flex-basis:100%;min-height:60px}}
+#training details.takenBox{margin:0}
+#training details.takenBox>summary{cursor:pointer;font:700 clamp(17px,1.8vw,20px)/1.3 system-ui,-apple-system,sans-serif;color:#163d34;padding:4px 0}
+#training #occupied details.takenBox #taken-text{font:normal 13px/1.5 system-ui,-apple-system,sans-serif;padding:8px 12px;margin:8px 0;border-left-width:3px}
+#training #occupied details.takenBox #taken-intro,#training #occupied details.takenBox .note{font-size:13px;margin:6px 0}
+#training #occupied details.takenBox #owners{font-size:13px;margin-top:8px}
+#training #occupied details.takenBox #owners li{font-size:13px;margin:2px 0}
+#training #occupied details.takenBox #owners summary{font-size:14px;margin-bottom:6px}
+.manualNote.strategyNote{font-size:16px;border-left-width:5px}
 </style><main><!-- Tabler Icons, 3.34.1
 MIT License
 
@@ -1334,21 +1351,7 @@ SOFTWARE.
 </nav>
 <section id="training" aria-labelledby="workTitle" hidden>
   <h1 id="workTitle">Работа на мероприятии</h1>
-<section id="reportDownloads" aria-labelledby="reportDownloadsTitle">
-  <h2 id="reportDownloadsTitle">Скачать отчёты</h2>
-  <div class="reportGrid">
-   <div class="reportDays">
-    <p class="reportLabel">Отдельно по дням</p>
-    <div class="reportDayButtons"><button type="button" data-day="1">Скачать работу 1 дня</button><button type="button" data-day="2">Скачать работу 2 дня</button><button type="button" data-day="3">Скачать работу 3 дня</button><button type="button" data-day="4">Скачать работу 4 дня</button></div>
-   </div>
-   <div class="reportAllBox">
-    <p class="reportLabel">Все дни вместе</p>
-    <button type="button" id="reportAll">Скачать отчёт за все 4 дня</button>
-    <p class="reportHint">Один файл со всей работой за все 4 дня.</p>
-   </div>
-  </div>
-  <p id="reportStatus" role="status"></p>
- </section>
+
   <aside id="portraitReady" aria-labelledby="portraitHeading">
     <div class="portraitMain">
       <div class="portraitInfo">
@@ -1403,6 +1406,9 @@ SOFTWARE.
       </div>
     </div>
     <div class="rulesHow gptHow">
+      <h3>Стратегия и тактика</h3>
+      <p><b>Стратегию делаем самостоятельно вместе со спикером, без GPT:</b> харды, софты и поведенческий портрет в первый день, позиционирование во второй день.</p>
+      <p><b>В GPT делаем</b> речевой портрет, фото (визуальный портрет) и всю тактику.</p>
       <h3>Как выполнять задания в GPT</h3>
       <ol class="taskRoute">
         <li><div><strong>Откройте GPT</strong><p>Нажмите «Сгенерировать в GPT». Сайт скопирует задание вместе с портретом покупателя.</p></div></li>
@@ -1415,16 +1421,18 @@ SOFTWARE.
     <div class="rulesHow resultsHow">
     <h3>Куда записывать результаты</h3>
     <div class="ruleExamples">
-      <article><h3>В теме — «Мой результат»</h3><p>Сохраните ответ нейросети, чтобы сравнить варианты во время обсуждения.</p><p class="ruleExample">Например, в теме «Подарки покупателям» вы получили три идеи — набор пробников, открытку с рецептом и сумку для покупок. Вставьте сюда все три.</p></article>
-      <article><h3>В конце дня — «Что решили и что делать дальше»</h3><p>Своими словами запишите, что выбрала команда, кто возьмёт задачу и к какому сроку.</p><p class="ruleExample">Пример решения. «Выбрали набор пробников. До пятницы администратор уточнит стоимость у поставщика».</p></article>
+      <article><h3>В теме — «Мой результат»</h3><p>Сохраните сюда ответ нейросети или результат, который вы составили вместе со спикером, чтобы сравнить варианты во время обсуждения.</p><p class="ruleExample">Например, в теме «Подарки покупателям» вы получили три идеи — набор пробников, открытку с рецептом и сумку для покупок. Вставьте сюда все три.</p></article>
+      <article><h3>В каждом дне — «Мои заметки по тренингу»</h3><p>Сюда можно вписывать любые свои записи, мысли, идеи, вопросы и наблюдения по ходу дня. Всё сохраняется автоматически в этом браузере.</p></article>
+      <article><h3>Внизу каждого дня — «Задачник: что, кто и когда»</h3><p>Здесь планируйте задачи по итогам конкретного дня. В задачнике три колонки: «Что сделать», «Ответственный» и «Срок» — срок выбирается в календаре. Кнопка «+ Добавить задачу» добавляет новую строку.</p><p class="ruleExample">Пример. «Уточнить стоимость набора пробников у поставщика» — администратор — 25.12.2026.</p></article>
     </div>
     </div>
     <div class="ruleFinish">
-      <div><h3>Как скачать все дни одним файлом</h3>
-        <p>Проверьте, что перенесли на сайт нужные тексты и картинки. То, что осталось только в ChatGPT или плагине, в файл не попадёт.</p>
-        <p>Нажмите <b>«Скачать всю работу»</b> в любой день. Сайт соберёт в один файл все заполненные темы, картинки и решения за все дни. В папке «Загрузки» откройте «AMARANT — моя работа». Файл можно читать без интернета.</p>
-        <p>Можно скачать всё один раз в конце тренинга. Для подстраховки сохраняйте копию каждый вечер. Если вы добавили новые материалы, скачайте файл ещё раз. Предыдущая копия не обновится.</p>
-        <p>Спикер не получает записи автоматически. На общем компьютере записи видны другим пользователям того же профиля браузера. После тренинга скачайте файл, проверьте его и удалите записи с общего компьютера.</p>
+      <div><h3>Как скачать свою работу</h3>
+        <p>Проверьте, что перенесли на сайт нужные тексты и картинки. То, что осталось только в ChatGPT или плагине, в файл не попадёт.</p>
+        <p>В начале каждого дня есть крупная кнопка <b>«Скачать работу N дня»</b> — она сохраняет работу только за этот день. В четвёртом дне рядом есть кнопка <b>«Скачать отчёт за все 4 дня»</b> — она сохраняет одним файлом всю работу за все дни: темы, картинки, заметки и задачники.</p>
+        <p>Файлы сохраняются в папку «Загрузки»: «AMARANT — работа N дня.html» или «AMARANT — отчёт за все 4 дня.html». Их можно читать без интернета.</p>
+        <p>Можно скачать всё один раз в конце тренинга. Для подстраховки сохраняйте копию каждый вечер. Если вы добавили новые материалы, скачайте файл ещё раз. Предыдущая копия не обновится.</p>
+        <p>Спикер не получает записи автоматически. На общем компьютере записи видны другим пользователям того же профиля браузера. После тренинга скачайте файл, проверьте его и удалите записи с общего компьютера.</p>
       </div>
     </div>
     <a class="rulesStart" href="#day-1">Начать первый день</a>
@@ -1432,6 +1440,7 @@ SOFTWARE.
 
   <section class="workPage" id="day-1" hidden>
     <h2>Целевая аудитория и конкурентные преимущества</h2>
+    <div class="dayDownloads" data-day-dl="1"><button type="button" class="dayDl" data-dl="1">Скачать работу 1 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="competition"><h3>Разбор конкурентов</h3>
         <p>Что говорят и показывают конкуренты AMARANT? Какой образ складывается у покупателя?</p>
@@ -1439,32 +1448,32 @@ SOFTWARE.
       </section>
       <section id="audience"><h3>Целевая аудитория</h3>
         <p>Кто приходит в магазин и какую задачу хочет решить?</p>
-        <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b> Речевой портрет генерируем в GPT, фото (визуальный портрет) делаем в GPT. Тактику делаем с помощью GPT.</p>
+        <p class="manualNote strategyNote"><b>Харды, софты и поведенческий портрет — делаем / генерируем самостоятельно вместе со спикером, не используйте GPT.</b> Речевой портрет генерируем в GPT, фото (визуальный портрет) делаем в GPT. Тактику делаем с помощью GPT.</p>
         <a href="#allCustomers">Посмотреть группы клиентов на рынке</a>
         <details id="profile">
           <summary>Моя карточка целевой аудитории</summary>
           <div class="cardInner">
             <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span></div>
             <p class="cardMsg" role="alert" id="cardMsg" hidden></p>
-            <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b></p>
+            <p class="manualNote strategyNote"><b>Харды, софты и поведенческий портрет — делаем / генерируем самостоятельно вместе со спикером, не используйте GPT.</b></p>
             <p>Опишите одного типичного покупателя без имени, контактов и других личных данных. Промпты речевого и визуального портрета загрузите в <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">свой ChatGPT</a>. Вернитесь сюда и добавьте результат.</p>
             <div class="baseFields">
               <div class="hardGroup" role="group" aria-labelledby="hardTitle">
                 <label for="hard"><b id="hardTitle">Харды</b><span>Факты о человеке. Укажите возраст, город, профессию или состав семьи.</span></label>
-                <p class="manualNote manualSmall"><b>Делаем вручную.</b> Не генерируйте с помощью GPT.</p>
+                <p class="manualNote strategyNote"><b>Делаем / генерируем самостоятельно вместе со спикером — не используйте GPT.</b></p>
                 <textarea rows="5" autocomplete="off" id="hard" placeholder="Например, 30–40 лет, Алматы, работает в офисе…"></textarea>
                 <label class="sexLabel" for="sex">Кого описываем?
                   <select id="sex" aria-describedby="sexHelp"><option value="man">Мужчина</option><option value="woman">Женщина</option><option value="any" selected>Мужчина и женщина</option></select>
                 </label>
                 <small id="sexHelp"></small>
               </div>
-              <label>Софты<span>Черты характера человека, которого вы описываете.</span><span class="manualNote manualSmall"><b>Делаем вручную.</b> Не генерируйте с помощью GPT.</span><textarea rows="5" autocomplete="off" id="soft" placeholder="Например, любознательный, осторожный, терпеливый…"></textarea></label>
+              <label>Софты<span>Черты характера человека, которого вы описываете.</span><span class="manualNote strategyNote"><b>Делаем / генерируем самостоятельно вместе со спикером — не используйте GPT.</b></span><textarea rows="5" autocomplete="off" id="soft" placeholder="Например, любознательный, осторожный, терпеливый…"></textarea></label>
             </div>
             <div class="exercise" id="verbTask">
               <h4>Поведенческий портрет</h4>
               <p>Как человек себя ведёт, на что и как реагирует, что ему нравится и что не нравится.</p>
-              <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b> Поведенческий портрет составляем вместе со спикером.</p>
-              <div id="verbPrompt" hidden></div>
+              <p class="manualNote strategyNote"><b>Делаем / генерируем самостоятельно вместе со спикером — не используйте GPT.</b></p>
+              <div id="verbPrompt"></div>
               <label>Вставьте результат, который сгенерирован вместе со спикером<textarea rows="4" id="verbs" autocomplete="off" placeholder="Вставьте результат, который сгенерирован вместе со спикером"></textarea></label>
             </div>
             <div class="exercise" id="speechTask">
@@ -1507,15 +1516,17 @@ SOFTWARE.
   </section>
   <section class="workPage" id="day-2" data-closed hidden>
     <h2>Позиционирование и площадка</h2>
+    <div class="dayDownloads" data-day-dl="2"><button type="button" class="dayDl" data-dl="2">Скачать работу 2 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="positioning"><h3>Позиционирование</h3>
+<p class="manualNote strategyNote"><b>Делаем / генерируем самостоятельно вместе со спикером — не используйте GPT.</b></p>
 <section id="occupied" aria-labelledby="taken-title">
-<h2 id="taken-title">Занятые позиции</h2>
+<details class="takenBox"><summary id="taken-title">Показать занятые позиции конкурентов (55 характеристик)</summary>
 <p id="taken-intro"></p>
 <p id="taken-text"></p>
-<div class="taken-tools"><button id="copy-list">Скопировать список</button><span id="copy-result" role="status"></span></div>
 <p class="note" id="taken-note"></p>
 <details id="owners"><summary>У каких компаний встречается каждая характеристика</summary><p class="note">Звёздочкой отмечены конкуренты из списка заказчика.</p><ol id="taken-list"></ol></details>
+</details>
 </section>
         <template data-fragment="0"></template>
         <template data-fragment="1"></template>
@@ -1538,6 +1549,7 @@ SOFTWARE.
   </section>
   <section class="workPage" id="day-3" data-closed hidden>
     <h2>Тактика</h2>
+    <div class="dayDownloads" data-day-dl="3"><button type="button" class="dayDl" data-dl="3">Скачать работу 3 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="education"><h3>Образовательная программа</h3><template data-fragment="0"></template><div class="forTopic"></div></section>
       <section id="service"><h3>Сервисная программа</h3><template data-fragment="1"></template><div class="forTopic"></div></section>
@@ -1552,6 +1564,7 @@ SOFTWARE.
   </section>
   <section class="workPage" id="day-4" data-closed hidden>
     <h2>Каналы, рекламоносители, план</h2>
+    <div class="dayDownloads" data-day-dl="4"><button type="button" class="dayDl" data-dl="4">Скачать работу 4 дня</button><button type="button" class="dayDlAll" data-dl="0">Скачать отчёт за все 4 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="channels"><h3>Поиск каналов продвижения</h3>
         <template data-fragment="0"></template>
@@ -1654,7 +1667,7 @@ SOFTWARE.
   <li>
    <div><h3>Сохраните ответ на сайте</h3>
     <p>Скопируйте ответ из ChatGPT. Вернитесь к заданию и вставьте текст в поле <b>«Мой результат»</b>. Если в теме есть блок для картинок, добавьте туда скачанные изображения.</p>
-    <p>Дождитесь отметки «Сохранено в этом браузере». В конце работы нажмите «Скачать всю работу», чтобы сохранить результаты на устройстве.</p>
+    <p>Дождитесь отметки «Сохранено в этом браузере». В конце работы скачайте отчёт кнопкой в начале дня, чтобы сохранить результаты на устройстве.</p>
     <a class="pgAction" id="pgResult" href="#plugins" data-icon="clipboard-list">Вернуться к заданию</a>
    </div>
    <figure role="img" aria-label="Вставьте ответ в поле Мой результат. Проверьте отметку о сохранении.">
@@ -1693,13 +1706,13 @@ SOFTWARE.
     <strong>Где хранятся материалы и результаты работы — обязательно прочитайте</strong>
     <p>Ваши записи, загруженные файлы и изображения сохраняются только в браузере на том устройстве, где вы работаете. На сервере портала база данных для ваших результатов не используется.</p>
     <p>Если открыть ссылку в другом браузере, профиле браузера или на другом устройстве, ваши записи там не появятся. На время работы используйте одно устройство и один браузер.</p>
-    <p>В процессе работы можно нажать «Скачать всю работу». Файл сохранится на устройстве, обычно в папке «Загрузки». Откройте его и проверьте, что всё нужное сохранилось. После новых изменений скачайте свежую копию.</p>
+    <p>В процессе работы можно нажать «Скачать работу N дня» в начале дня, а в четвёртый день — «Скачать отчёт за все 4 дня». Файл сохранится на устройстве, обычно в папке «Загрузки». Откройте его и проверьте, что всё нужное сохранилось. После новых изменений скачайте свежую копию.</p>
   </div>
   <details>
     <summary>Подробнее о хранении и скачивании</summary>
     <div>
       <p><strong>Материалы тренинга</strong> размещены на этом сайте. Их можно открыть по ссылке на другом компьютере или телефоне; ваши личные записи туда не перенесутся.</p>
-      <p><strong>Скачанные файлы</strong> ищите на устройстве, с которого их скачали, обычно в папке «Загрузки». Кнопка «Скачать всю работу» сохранит ваши тексты, изображения и записи в одном файле. Его можно открыть в браузере без интернета.</p>
+      <p><strong>Скачанные файлы</strong> ищите на устройстве, с которого их скачали, обычно в папке «Загрузки». Кнопки «Скачать работу» дня и «Скачать отчёт за все 4 дня» сохранят ваши тексты, изображения и записи в одном файле. Его можно открыть в браузере без интернета.</p>
       <p><strong>Личные данные и результаты.</strong> На сайте нет личных кабинетов. Хранение персональных данных участников и сохранение результатов в базе знаний не предусмотрены. Портрет, записи и изображения хранятся только в этом браузере. На общем устройстве они видны всем, кто использует тот же профиль браузера. Сохраните копию и удалите свою работу перед выходом.</p>
       <p><strong>Настройки таблицы.</strong> Сайт также запоминает порядок столбцов с конкурентами в этом браузере. На другие устройства он не переносится.</p>
       <p>Если очистить данные сайта в настройках браузера, ваши записи могут исчезнуть. Если вы работаете в режиме инкогнито — отдельном окне браузера для приватного просмотра, — записи могут удалиться после закрытия всех таких окон. Для работы на портале используйте обычное окно браузера.</p>
@@ -1708,7 +1721,7 @@ SOFTWARE.
   </details>
 </aside>
 <small hidden>AMARANT &nbsp; / &nbsp; Подготовка к мероприятию</small><nav class="toc" aria-label="Разделы отчёта" hidden><a href="#comparison" id="link-comparison">Анализ конкурентов</a><a href="#market" id="link-market">Анализ рынка</a><a href="#photos" id="link-photos">Фото из магазинов</a></nav><section id="comparison" class="chapter" hidden><h1>Анализ конкурентов</h1>
-<nav id="modes" aria-label="Вид сравнения"><button data-mode="detail">По критериям</button><button data-mode="position">Позиционирование всех компаний</button><button data-mode="characters">Площадка и фирменный персонаж</button><a class="modeLink" href="#occupied">Занятые позиции</a><button data-mode="advantages">Конкурентные преимущества AMARANT</button><button data-mode="choice">Почему выбраны эти конкуренты</button></nav>
+<nav id="modes" aria-label="Вид сравнения"><button data-mode="detail">По критериям</button><button data-mode="position">Позиционирование всех компаний</button><button data-mode="characters">Площадка и фирменный персонаж</button><button data-mode="advantages">Конкурентные преимущества AMARANT</button><button data-mode="choice">Почему выбраны эти конкуренты</button></nav>
 <p id="legend"></p><div id="outside"></div>
 <section id="characters" aria-labelledby="charTitle" hidden>
   <h2 id="charTitle">Площадка и фирменный персонаж</h2>
@@ -1797,16 +1810,6 @@ for(const [title,desc] of B.advantages){
 }
 get('adv-note').textContent=B.advNote;
 for(const link of B.advSources)get('adv-links').append(ext(link,'adv-source'));
-get('copy-list').onclick=async()=>{
- const txt=B.occupiedText;
- let ok=false;
- try{await navigator.clipboard.writeText(txt);ok=true}catch{
- const box=el('textarea');box.value=txt;get('occupied').append(box);box.select();
- try{ok=document.execCommand('copy')}catch{}
- if(ok)box.remove();
- }
- get('copy-result').textContent=ok?'Список скопирован без названий компаний.':'Выделенный список можно скопировать вручную.';
-};
 function showCharacters(records){
  records.forEach(({name,place,character,refs,note},i)=>{
   const row=el('tr'),label=el('th');label.scope='row';
@@ -2645,13 +2648,11 @@ function tasksText(day){const rows=filledTasks(get('memo'+day).value.trim());ret
 function makeGuides(){
  const h=get('workTitle');
  const label=el('div');label.className='backupBar';label.id='backupBar';
- label.innerHTML='<div class="backupMessage"><strong id="saveLabel">Автосохранение только в этом браузере</strong><span>Продолжайте на этом устройстве. В другом браузере ваших записей не будет.</span></div><button id="backupAll" disabled>Скачать всю работу</button><p id="backupStatus" role="status"></p><div id="importAsk" hidden><span>Удалить все записи, файлы и портреты за четыре дня из этого браузера?</span><button id="acceptBackup">Удалить всю работу</button> <button id="declineBackup">Отмена</button></div>';
+ label.innerHTML='<div class="backupMessage"><strong id="saveLabel">Автосохранение только в этом браузере</strong><span>Продолжайте на этом устройстве. В другом браузере ваших записей не будет.</span></div><p id="backupStatus" role="status"></p><div id="importAsk" hidden><span>Удалить все записи, файлы и портреты за четыре дня из этого браузера?</span><button id="acceptBackup">Удалить всю работу</button> <button id="declineBackup">Отмена</button></div>';
  label.querySelector('.backupMessage').prepend(glyph('device-laptop'));
- const downloadHint=el('span','Один файл за все дни');downloadHint.id='downloadHint';
- label.querySelector('.backupMessage').append(downloadHint);
- h.after(label);get('backupAll').prepend(glyph('download'));
+ h.after(label);
  const wrap=el('div'),rulesLink=guidedLink('rules','Правила работы','clipboard-list');
- rulesLink.id='rulesLink';wrap.className='workHeading';h.before(wrap);wrap.append(h,rulesLink);const reports=get('reportDownloads');wrap.before(reports);reports.querySelector('#reportAll').prepend(glyph('download'));reports.querySelectorAll('[data-day]').forEach(b=>b.prepend(glyph('download')));
+ rulesLink.id='rulesLink';wrap.className='workHeading';h.before(wrap);wrap.append(h,rulesLink);
  get('rules').querySelectorAll('.ruleFlow h3').forEach((heading,index)=>{
   heading.prepend(glyph(['presentation','books','device-laptop'][index]),el('span',String(index+1)))
  });
@@ -2683,6 +2684,7 @@ function makeGuides(){
  ];
  for(let i=1;i<=4;i++){
   const day=get('day-'+i),header=day.querySelector('h2'),intro=el('p',goals[i-1]);intro.className='dayGoal';header.after(intro);
+  const dlBar=day.querySelector('.dayDownloads');if(dlBar)intro.before(dlBar);
   const links=el('div');links.className='daySwitch';
   if(i>1)links.append(guidedLink('day-'+(i-1),'День '+(i-1),'arrow-left'));
   if(i<4)links.append(guidedLink('day-'+(i+1),'Дальше · День '+(i+1),'arrow-right','forward'));
@@ -2802,9 +2804,6 @@ function makeGuides(){
   const next=guidedLink(index===4?'strengths':flowSteps[index+1][0],['Дальше · Поведение','Дальше · Речь','Дальше · Фото','Посмотреть результат','К преимуществам'][index],'arrow-right','forward');
   bar.append(next);section.append(bar)
  }
- const saveCopy=el('button','Скачать всю работу');saveCopy.className='saveHere';
- saveCopy.onclick=()=>{get('backupAll').click();get('backupBar').scrollIntoView()};
- get('cardResult').querySelector('.phaseNav').before(el('p','Кнопка «Скачать всю работу» сохранит ответы и картинки за все дни одним файлом.'),saveCopy);
  const launch=guidedLink('basics','Начать с хардов и софтов','arrow-right','startJourney');launch.id='startJourney';
  card.before(launch);
  const startInfo=el('p','За пять шагов вы соберёте портрет покупателя. Харды, софты и поведенческий портрет заполните вручную. Речевой портрет и фотографии вы создадите в своём ChatGPT.');
@@ -3485,7 +3484,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     s.put({values,selection},'form');
     for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
    });
-   if(outstanding===1&&canSave){get('saveLabel').textContent='Сохранено только в этом браузере';state.textContent='Сохранено в этом браузере'}
+   if(outstanding===1&&canSave){get('saveLabel').textContent='Автосохранение только в этом браузере';state.textContent='Сохранено в этом браузере'}
    bus?.postMessage('changed')
   }catch(err){
    if(isQuotaError(err)){error(storageProblem(err));state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
@@ -3641,7 +3640,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const hasCard=!any()||photos.size||fields.some(k=>k!=='sex'&&val(k));
   const filledResult=results.find(r=>r.field.value.trim());
   get('resume').hidden=!(filledResult||visuals.size||hasCard||portraitAPI.current()||allFields.some(k=>!['series','sex'].includes(k)&&val(k)));
-  clearWork.hidden=get('resume').hidden;get('backupAll').hidden=get('downloadHint').hidden=get('resume').hidden;get('resume').href=hasCard?get('startJourney').href:filledResult?'#'+filledResult.topic:'#day-1';
+  clearWork.hidden=get('resume').hidden;get('resume').href=hasCard?get('startJourney').href:filledResult?'#'+filledResult.topic:'#day-1';
  }
  function valueFor(id,values){return values[id]??(id==='sex'?'any':id==='series'?'0':'')}
  function applyForm(data){
@@ -3668,11 +3667,12 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
   previews.forEach(fn=>fn());renderVisuals();paint()
  }
+ let exportBusy=false;
  async function exportWork(onlyDay=0,statusEl=notice){
   const notice=statusEl;
   if(working||portraitAPI.busy()){notice.textContent='Дождитесь загрузки файлов и нажмите ещё раз.';return}
-  if(get('backupAll').disabled)return;
-  get('backupAll').disabled=true;
+  if(exportBusy)return;
+  exportBusy=true;
   notice.textContent='Собираем все дни в один файл…';
   const file=portraitAPI.current(),list=Array.from(photos);
   const chosen={...selection},data=snapshot(),profile=fields.some(id=>id!=='sex'&&val(id))||readyText()||!any()?plain():'';
@@ -3727,11 +3727,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    download(new Blob([html,...body,'</html>'],{type:'text/html;charset=utf-8'}),fileName);
    notice.textContent=(onlyDay?'Работа '+onlyDay+' дня сохранена в файле «'+fileName+'».':'Отчёт за все 4 дня сохранён в файле «'+fileName+'».')+' Откройте его в папке «Загрузки». После изменений скачайте файл ещё раз.'
   }catch{notice.textContent='Не удалось создать файл. Скачайте карточку и изображения отдельно.'}
-  finally{get('backupAll').disabled=false}
+  finally{exportBusy=false}
  }
- get('backupAll').onclick=()=>exportWork(0);
- document.querySelectorAll('#reportDownloads [data-day]').forEach(b=>b.onclick=()=>exportWork(+b.dataset.day,get('reportStatus')));
- get('reportAll').onclick=()=>exportWork(0,get('reportStatus'));
+ document.querySelectorAll('.dayDownloads [data-dl]').forEach(b=>{b.prepend(glyph('download'));b.onclick=()=>exportWork(+b.dataset.dl,b.closest('.dayDownloads').querySelector('.dayDlStatus'))});
  document.addEventListener('amarant-task-download',e=>{const d=e.detail,rows=filledTasks(get('memo'+d).value);if(rows.length)writeAnswer('Задачник Дня '+d,tasksMarkdown(rows),undefined,undefined,false,false)});
  clearWork.onclick=()=>{ask.hidden=false;get('declineBackup').focus();ask.scrollIntoView({block:'center'})};
  get('declineBackup').onclick=()=>{ask.hidden=true};
@@ -3760,7 +3758,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=()=>{if(canSave&&!outstanding&&!working)restore().catch(offline)}}catch{}
    if(!probeLocalStore())offline();
   }catch{offline();restoreDayNotes();restoreTasks();drawTasks();renderVisuals();paint()}
-  finally{form.dataset.ready='yes';get('backupAll').disabled=false;get('training').inert=false}
+  finally{form.dataset.ready='yes';exportBusy=false;get('training').inert=false}
  })()
 }
 audienceWorkshop();
