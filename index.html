@@ -962,6 +962,37 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
  #home .route{padding:14px 0}
  #training>#accessNote{margin:10px 0 16px}
 }
+
+/* report downloads at the top of «Работа на мероприятии» */
+#reportDownloads{margin:4px 0 18px;padding:18px 20px;border:2px solid #bd075d;border-radius:16px;background:#fff6fa}
+#reportDownloads h2{margin:0 0 12px;font-size:clamp(21px,2.4vw,26px);color:#8f1049}
+#reportDownloads .reportGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px 20px;align-items:stretch}
+#reportDownloads .reportDays,#reportDownloads .reportAllBox{background:#fff;border:1px solid #efd3e1;border-radius:12px;padding:12px 14px;min-width:0}
+#reportDownloads .reportAllBox{display:flex;flex-direction:column;border-color:#bd075d}
+#reportDownloads .reportLabel{margin:0 0 9px;font-size:14px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:#6b4a59}
+#reportDownloads .reportDayButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#reportDownloads button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:10px;font:650 16px/1.3 system-ui,-apple-system,sans-serif;cursor:pointer;text-align:center}
+#reportDownloads .reportDayButtons button{background:#fff;color:#970748;border:2px solid #bd075d}
+#reportDownloads #reportAll{flex:1;min-height:64px;background:#bd075d;color:#fff;border:2px solid #bd075d;font-size:clamp(18px,2vw,22px);font-weight:750}
+#reportDownloads button:hover{box-shadow:0 0 0 3px #b90d5d44}
+#reportDownloads .reportHint{margin:8px 0 0;font-size:14px;color:#5b4650;text-align:center}
+#reportDownloads #reportStatus{margin:10px 0 0;font-size:15px;color:#235624}
+#reportDownloads #reportStatus:empty{display:none}
+#training.onRules #reportDownloads{order:1;margin:0 0 16px}
+@media(max-width:760px){#reportDownloads{padding:14px}#reportDownloads .reportGrid{grid-template-columns:minmax(0,1fr)}#reportDownloads #reportAll{min-height:60px}}
+@media(max-width:420px){#reportDownloads .reportDayButtons{grid-template-columns:minmax(0,1fr)}#reportDownloads button{font-size:16px}}
+#portraitReady[hidden]{display:none!important}
+.manualNote{background:#fff5e3;border-left:4px solid #c47d12;border-radius:8px;padding:10px 14px;margin:10px 0;color:#4a3410;font-size:15px;line-height:1.45}
+.manualNote.manualSmall{display:block;padding:7px 11px;margin:4px 0 8px;font-size:14px}
+.gptNote{display:inline-block;background:#edf6ea;border-left:4px solid #3d7a3f;border-radius:8px;padding:7px 12px;margin:8px 0;color:#234829;font-size:15px}
+#verbPrompt[hidden]{display:none!important}
+#training .steps #occupied{counter-increment:none;padding:16px 18px;border-bottom:1px solid #cfe0d6}
+#training .steps #occupied:before{content:none;display:none}
+#training #occupied{margin:14px 0 18px;padding:16px 18px;max-width:none;background:#f6faf7;border:1px solid #cfe0d6;border-radius:14px;scroll-margin-top:12px}
+#training #occupied h2{font-size:clamp(22px,2.4vw,28px);margin:0 0 8px}
+#training #occupied p{overflow-wrap:anywhere}
+#modes .modeLink{display:inline-flex;align-items:center;font-size:16px;font-weight:650;padding:11px 16px;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;color:var(--ink,#231f20);text-decoration:none}
+@media(max-width:720px){#training #occupied{padding:12px}#modes .modeLink{font-size:14px;padding:8px 10px}}
 </style><main><!-- Tabler Icons, 3.34.1
 MIT License
 
@@ -1303,6 +1334,21 @@ SOFTWARE.
 </nav>
 <section id="training" aria-labelledby="workTitle" hidden>
   <h1 id="workTitle">Работа на мероприятии</h1>
+<section id="reportDownloads" aria-labelledby="reportDownloadsTitle">
+  <h2 id="reportDownloadsTitle">Скачать отчёты</h2>
+  <div class="reportGrid">
+   <div class="reportDays">
+    <p class="reportLabel">Отдельно по дням</p>
+    <div class="reportDayButtons"><button type="button" data-day="1">Скачать работу 1 дня</button><button type="button" data-day="2">Скачать работу 2 дня</button><button type="button" data-day="3">Скачать работу 3 дня</button><button type="button" data-day="4">Скачать работу 4 дня</button></div>
+   </div>
+   <div class="reportAllBox">
+    <p class="reportLabel">Все дни вместе</p>
+    <button type="button" id="reportAll">Скачать отчёт за все 4 дня</button>
+    <p class="reportHint">Один файл со всей работой за все 4 дня.</p>
+   </div>
+  </div>
+  <p id="reportStatus" role="status"></p>
+ </section>
   <aside id="portraitReady" aria-labelledby="portraitHeading">
     <div class="portraitMain">
       <div class="portraitInfo">
@@ -1378,7 +1424,7 @@ SOFTWARE.
         <p>Проверьте, что перенесли на сайт нужные тексты и картинки. То, что осталось только в ChatGPT или плагине, в файл не попадёт.</p>
         <p>Нажмите <b>«Скачать всю работу»</b> в любой день. Сайт соберёт в один файл все заполненные темы, картинки и решения за все дни. В папке «Загрузки» откройте «AMARANT — моя работа». Файл можно читать без интернета.</p>
         <p>Можно скачать всё один раз в конце тренинга. Для подстраховки сохраняйте копию каждый вечер. Если вы добавили новые материалы, скачайте файл ещё раз. Предыдущая копия не обновится.</p>
-        <p>Ведущая не получает записи автоматически. На общем компьютере записи видны другим пользователям того же профиля браузера. После тренинга скачайте файл, проверьте его и удалите записи с общего компьютера.</p>
+        <p>Спикер не получает записи автоматически. На общем компьютере записи видны другим пользователям того же профиля браузера. После тренинга скачайте файл, проверьте его и удалите записи с общего компьютера.</p>
       </div>
     </div>
     <a class="rulesStart" href="#day-1">Начать первый день</a>
@@ -1393,38 +1439,44 @@ SOFTWARE.
       </section>
       <section id="audience"><h3>Целевая аудитория</h3>
         <p>Кто приходит в магазин и какую задачу хочет решить?</p>
+        <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b> Речевой портрет генерируем в GPT, фото (визуальный портрет) делаем в GPT. Тактику делаем с помощью GPT.</p>
         <a href="#allCustomers">Посмотреть группы клиентов на рынке</a>
         <details id="profile">
           <summary>Моя карточка целевой аудитории</summary>
           <div class="cardInner">
             <div class="profileTop"><span id="saveState" role="status">Открываем карточку…</span></div>
             <p class="cardMsg" role="alert" id="cardMsg" hidden></p>
-            <p>Опишите одного типичного покупателя без имени, контактов и других личных данных. Загрузите каждый промпт в <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">свой ChatGPT</a>. Вернитесь сюда и добавьте результат.</p>
+            <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b></p>
+            <p>Опишите одного типичного покупателя без имени, контактов и других личных данных. Промпты речевого и визуального портрета загрузите в <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">свой ChatGPT</a>. Вернитесь сюда и добавьте результат.</p>
             <div class="baseFields">
               <div class="hardGroup" role="group" aria-labelledby="hardTitle">
                 <label for="hard"><b id="hardTitle">Харды</b><span>Факты о человеке. Укажите возраст, город, профессию или состав семьи.</span></label>
+                <p class="manualNote manualSmall"><b>Делаем вручную.</b> Не генерируйте с помощью GPT.</p>
                 <textarea rows="5" autocomplete="off" id="hard" placeholder="Например, 30–40 лет, Алматы, работает в офисе…"></textarea>
                 <label class="sexLabel" for="sex">Кого описываем?
                   <select id="sex" aria-describedby="sexHelp"><option value="man">Мужчина</option><option value="woman">Женщина</option><option value="any" selected>Мужчина и женщина</option></select>
                 </label>
                 <small id="sexHelp"></small>
               </div>
-              <label>Софты<span>Черты характера человека, которого вы описываете.</span><textarea rows="5" autocomplete="off" id="soft" placeholder="Например, любознательный, осторожный, терпеливый…"></textarea></label>
+              <label>Софты<span>Черты характера человека, которого вы описываете.</span><span class="manualNote manualSmall"><b>Делаем вручную.</b> Не генерируйте с помощью GPT.</span><textarea rows="5" autocomplete="off" id="soft" placeholder="Например, любознательный, осторожный, терпеливый…"></textarea></label>
             </div>
             <div class="exercise" id="verbTask">
               <h4>Поведенческий портрет</h4>
               <p>Как человек себя ведёт, на что и как реагирует, что ему нравится и что не нравится.</p>
-              <div id="verbPrompt"></div>
-              <label>Результат из ChatGPT<textarea rows="4" id="verbs" autocomplete="off" placeholder="Вставьте результат, который вы только что сгенерировали в нейросети."></textarea></label>
+              <p class="manualNote"><b>Харды, софты и поведенческий портрет не генерируйте с помощью GPT — делаем вручную.</b> Поведенческий портрет составляем вместе со спикером.</p>
+              <div id="verbPrompt" hidden></div>
+              <label>Вставьте результат, который сгенерирован вместе со спикером<textarea rows="4" id="verbs" autocomplete="off" placeholder="Вставьте результат, который сгенерирован вместе со спикером"></textarea></label>
             </div>
             <div class="exercise" id="speechTask">
               <h4>Речевой портрет</h4>
               <p>Какими словами человек объясняет свой выбор, спрашивает и возражает?</p>
+              <p class="gptNote"><b>Речевой портрет генерируем в GPT.</b></p>
               <div id="speechPrompt"></div>
               <label>Результат из ChatGPT<textarea rows="4" id="speech" autocomplete="off" placeholder="Вставьте результат, который вы только что сгенерировали в нейросети."></textarea></label>
             </div>
             <div class="exercise" id="imageTask">
               <h4>Визуальный портрет</h4>
+              <p class="gptNote"><b>Фото делаем в GPT.</b></p>
               <p>Создайте в ChatGPT фотографии покупателей: вы получите восемь вариантов. Выберите один лучший портрет, сохраните его на устройстве и загрузите сюда.</p>
               <label class="sexLabel" for="photoMode">Сколько фотографий загрузить? <select id="photoMode"><option value="woman">Одну — женщину</option><option value="man">Одну — мужчину</option><option value="any">Две — женщину и мужчину</option></select></label>
               <select id="series" hidden aria-hidden="true"><option value="0">0</option></select>
@@ -1457,6 +1509,14 @@ SOFTWARE.
     <h2>Позиционирование и площадка</h2>
     <div class="steps">
       <section id="positioning"><h3>Позиционирование</h3>
+<section id="occupied" aria-labelledby="taken-title">
+<h2 id="taken-title">Занятые позиции</h2>
+<p id="taken-intro"></p>
+<p id="taken-text"></p>
+<div class="taken-tools"><button id="copy-list">Скопировать список</button><span id="copy-result" role="status"></span></div>
+<p class="note" id="taken-note"></p>
+<details id="owners"><summary>У каких компаний встречается каждая характеристика</summary><p class="note">Звёздочкой отмечены конкуренты из списка заказчика.</p><ol id="taken-list"></ol></details>
+</section>
         <template data-fragment="0"></template>
         <template data-fragment="1"></template>
       <div class="forTopic"></div></section>
@@ -1648,7 +1708,7 @@ SOFTWARE.
   </details>
 </aside>
 <small hidden>AMARANT &nbsp; / &nbsp; Подготовка к мероприятию</small><nav class="toc" aria-label="Разделы отчёта" hidden><a href="#comparison" id="link-comparison">Анализ конкурентов</a><a href="#market" id="link-market">Анализ рынка</a><a href="#photos" id="link-photos">Фото из магазинов</a></nav><section id="comparison" class="chapter" hidden><h1>Анализ конкурентов</h1>
-<nav id="modes" aria-label="Вид сравнения"><button data-mode="detail">По критериям</button><button data-mode="position">Позиционирование всех компаний</button><button data-mode="characters">Площадка и фирменный персонаж</button><button data-mode="occupied">Занятые позиции</button><button data-mode="advantages">Конкурентные преимущества AMARANT</button><button data-mode="choice">Почему выбраны эти конкуренты</button></nav>
+<nav id="modes" aria-label="Вид сравнения"><button data-mode="detail">По критериям</button><button data-mode="position">Позиционирование всех компаний</button><button data-mode="characters">Площадка и фирменный персонаж</button><a class="modeLink" href="#occupied">Занятые позиции</a><button data-mode="advantages">Конкурентные преимущества AMARANT</button><button data-mode="choice">Почему выбраны эти конкуренты</button></nav>
 <p id="legend"></p><div id="outside"></div>
 <section id="characters" aria-labelledby="charTitle" hidden>
   <h2 id="charTitle">Площадка и фирменный персонаж</h2>
@@ -1660,14 +1720,7 @@ SOFTWARE.
    <tbody id="charBody"></tbody>
   </table>
 </section>
-<section id="occupied" hidden aria-labelledby="taken-title">
-<h2 id="taken-title">Занятые позиции</h2>
-<p id="taken-intro"></p>
-<p id="taken-text"></p>
-<div class="taken-tools"><button id="copy-list">Скопировать список</button><span id="copy-result" role="status"></span></div>
-<p class="note" id="taken-note"></p>
-<details id="owners"><summary>У каких компаний встречается каждая характеристика</summary><p class="note">Звёздочкой отмечены конкуренты из списка заказчика.</p><ol id="taken-list"></ol></details>
-</section>
+
 <section id="advantages" hidden aria-labelledby="advantages-title">
 <h2 id="advantages-title">Конкурентные преимущества AMARANT</h2>
 <p id="adv-intro"></p>
@@ -1771,11 +1824,11 @@ function showCharacters(records){
 }
 showCharacters([{"name": "AMARANT", "place": ["Нет", "«Кинокомпания Amarant» выпустила несколько серий «В плену Амаранта». Это название сериала. В других каналах покупателю не предлагают стать участником общего киномира."], "character": ["Нет", "В роликах Шымкента разговаривают тигр и собака. В обзоре собаку связывают с AMARANT. Постоянной роли у этой пары во всей сети не видно. Цветок служит знаком на вывеске."], "refs": [["О компании", "https://amarant.kz/ru/astana/about"], ["Instagram Шымкента", "https://www.instagram.com/amarant.kz/"], ["Плакат Шымкента", "https://www.instagram.com/amarant.kz/reel/Db43OYjI6fH/"]], "note": "Сводный отчёт проекта от 19.11.2026, с. 4. Обзор Instagram от 17 ноября."}, {"name": "EcoShop*", "place": ["Нет", "Ролики переносят зрителя от полки на кухню. Это реальные места покупки и приготовления еды. У них нет общего вымышленного названия или сюжета."], "character": ["Нет", "В кадре товар показывают люди, в интервью выступает основательница. Устойчивого образа героя, который говорит за магазин, не нашли."], "refs": [["Принципы", "https://ecoshop.kz/principles"], ["У полки", "https://www.instagram.com/ecoshop.kz/reel/DhDX2uOoJMK/"], ["Лосось в бумаге", "https://www.instagram.com/ecoshop.kz/reel/DhFMpYeRXp4/"]]}, {"name": "GastroLavka*", "place": ["Нет", "Лавка, кухня и прилавок буквально показывают, где готовят и продают продукты. Отдельной истории, в которую приглашают покупателя, нет."], "character": ["Нет", "Директор общается с покупателями, участницы совместного ролика готовят обед. Они выступают от своего имени."], "refs": [["Instagram · GastroLavka", "https://www.instagram.com/gastrolavka.kz/"], ["WE Project", "https://weproject.media/articles/detail/kak-masshtabirovat-biznes-po-proizvodstvu-remeslennykh-produktov-pitaniya/"], ["Обед с GastroLavka", "https://www.instagram.com/dr.otepova/reel/DXE1INqFLPE/"]]}, {"name": "Bio-food", "place": ["Нет", "Поле, зерно и мешок муки показывают происхождение продуктов. Сюжет с особой ролью покупателя вокруг поля не развивается."], "character": ["Нет", "На витрине в центре продукты. Диетолог упоминается как консультант, образ постоянного героя не представлен."], "refs": [["О компании", "https://bio-food.kz/about_us"], ["Консультации и цены", "https://bio-food.kz/"]]}, {"name": "Oasis Food", "place": ["Нет", "Семья и домашнее питание задают тему рассказа о магазине. Собственного названия и правил такого места в материалах нет."], "character": ["Нет", "Девочка нарисована на упаковке одного товара. Подтверждения, что она представляет сам магазин, нет."], "refs": [["Витрина", "https://oasisfood.kz/"], ["О компании", "https://oasisfood.kz/about_us"]]}, {"name": "Pulka", "place": ["Нет", "В доступном тексте страницы описан ассортимент безглютеновой выпечки. Образ отдельного места не описан."], "character": ["Нет", "В тексте герой не упомянут. Изображения и соцсети подтвердить не удалось, поэтому вывод ограничен текстом страницы."], "refs": [["Каталог и предложение партнёрам", "https://pulka.kz/"]]}, {"name": "Desertik", "place": ["Нет", "Кондитерская показывает приготовление и подачу сладостей. Связующего сюжета с названием места и ролью для покупателя не нашли."], "character": ["Нет", "Основательница рассказывает свою историю. В публикациях о новинках в центре сами десерты. Постоянный герой в них не появляется."], "refs": [["История бренда", "https://desertik.kz/about/"], ["Интервью STEPPE", "https://the-steppe.com/lyudi/biznes-keys-kak-poleznaya-vypechka-dlya-syna-prevratilas-v-delo-zhizni"], ["Моти-чизкейки", "https://www.instagram.com/desertik_kz/p/Dft76TojYZK/"], ["«Фрезье»", "https://www.instagram.com/desertik_kz/p/DhA90_tjQVF/"]]}, {"name": "BodyFactory", "place": ["Нет", "Тренировка задаёт цель выбора питания. Разделы каталога помогают подобрать продукт, отдельного игрового пространства не видно."], "character": ["Нет", "На баннере выделены упаковки. В базе знаний объясняют свойства продуктов без постоянного героя."], "refs": [["Подбор и адрес", "https://bodyfactory.kz/"], ["База знаний", "https://bodyfactory.kz/knowledge"]]}, {"name": "Europharma", "place": ["Нет", "Аптеки, приложение и доставка описаны как способы получить заказ. Названия общего метафорического места не нашли."], "character": ["Нет", "Europharma представляла актрису Гульназ Жоланову как амбассадора. Собственной роли вымышленного героя в этой публикации нет."], "refs": [["Сайт и каталог", "https://europharma.kz/"], ["Приложение", "https://europharma.kz/mobile"], ["Амбассадор сети", "https://oral.europharma.kz/kz/blog/set-aptek-europharma-obyavlyayet-o-novom-brend-ambassadore-kotoryy-budet-predstavlyat-nashu-set"]]}, {"name": "galmart", "place": ["Нет", "Семейный стол служит образом совместного ужина. В приложении и акциях его не развивают в общее место действия."], "character": ["Нет", "В материалах о доставке и скидках внимание привлекают пакет продуктов, часы и выпечка. Устойчивой роли у них нет."], "refs": [["Сайт и каталог", "https://galmart.kz/"], ["Telegram", "https://t.me/galmart_qazaqstan"], ["Заказ в приложении", "https://www.instagram.com/galmart_kz/reel/DFIGcLqMd5E/"], ["Скидка вечером", "https://www.instagram.com/galmart_kz/p/DDFRJitzsMq/"]]}, {"name": "Arbuz.kz", "place": ["Нет", "В «Детских историях» предложили представить параллельную вселенную продуктов. Это тема конкурса. Friends обозначает подписку. Общей площадки бренда не нашли."], "character": ["Нет", "Арбузик Патрик и его подруга Дыня появились в одной из детских историй. Постоянными представителями Arbuz.kz компания их не называет."], "refs": [["Приложение", "https://play.google.com/store/apps/details?hl=ru&id=kz.arbuz.arbuzkz"], ["Детские истории", "https://promo.arbuz.kz/"], ["Friends", "https://arbuz.kz/ru/friends"]]}, {"name": "ECO COCO", "place": ["Нет", "Категории объединяют покупки для дома и разных рационов. В публикациях о чае и витаминах нет общего места действия."], "character": ["Нет", "Показывают коробку чая и этикетки витаминов. Постоянного героя магазина среди этих образов нет."], "refs": [["Покупатели и заказы", "https://ecococo.kz/o-magazine/"], ["Чай", "https://www.instagram.com/ecococokz/p/DhAwUcqDdln/"], ["Этикетка витаминов", "https://www.instagram.com/ecococokz/p/Dg0D7_aNn-O/"]]}, {"name": "Whey.kz", "place": ["Нет", "Тренировка на баннере и стеллаж в ролике показывают применение и выбор товара. Названной метафорической площадки не нашли."], "character": ["Нет", "На баннере спортсмен, в ролике ведущая в фирменной футболке. Их не объединяет постоянная роль или история."], "refs": [["Позиционирование и видео", "https://whey.kz/"], ["О компании", "https://whey.kz/about-us/"], ["Сравнение в Instagram", "https://www.instagram.com/whey.kz/reel/DgXljTio8bi/"]]}, {"name": "Livefood", "place": ["Нет", "Домашняя кухня встречается в рецептах. Отдельной истории, в которой покупатель получает роль в мире бренда, не видно."], "character": ["Нет", "На сайте изображена женщина на кухне. В других каналах от своего лица выступают основатели. Постоянного героя не нашли."], "refs": [["Магазины и рецепты", "https://livefood.kz/"], ["Интервью основателей", "https://www.moysklad.kz/poleznoe/stories/keys-ekomarketa-livefood/"], ["Сладости на полке", "https://www.instagram.com/livefood.kz/reel/DZNJYUiqr4Z/"]]}, {"name": "Соты здоровья", "place": ["Нет", "Соты в названии подсказывают образ улья. В каталоге и публикациях о продуктах нет продолжения этой метафоры через роли или действия покупателей."], "character": ["Нет", "Название магазина не даёт оснований приписывать ему пчелу как героя. В рассмотренных материалах показаны растения, сырьё и готовые продукты."], "refs": [["Категории и доставка", "https://www.eco-market.kz/"], ["Цикорий", "https://www.instagram.com/eco_market.kz/p/Dg18ALUCAXM/"], ["Зира", "https://eco-market.kz/products/specii-i-sousy?product_id=204"]]}, {"name": "Эко-Хит", "place": ["Нет", "Названия разделов помогают выбрать продукты по составу и назначению. Сюжета, объединяющего их в одно место действия, не нашли."], "character": ["Нет", "Команда пишет от лица магазина. Рисунки на флаконах различают вкусы, постоянный персонаж в материалах не представлен."], "refs": [["Каталог и пояснения", "https://eco-hit.kz/"], ["Новости", "https://eco-hit.kz/news/"], ["О магазине", "https://eco-hit.kz/o-nas/"]]}]);
 function setMode(m){
- const separate=['occupied','advantages','characters'].includes(m);
- get('characters').hidden=m!=='characters';get('occupied').hidden=m!=='occupied';get('advantages').hidden=m!=='advantages';
+ const separate=['advantages','characters'].includes(m);
+ get('characters').hidden=m!=='characters';get('advantages').hidden=m!=='advantages';
  get('outside').hidden=separate;get('legend').hidden=separate;
  if(separate&&location.hash!=='#'+m)history.replaceState(null,'','#'+m);
- else if(!separate&&['#occupied','#advantages','#characters'].includes(location.hash))history.replaceState(null,'','#comparison');
+ else if(!separate&&['#advantages','#characters'].includes(location.hash))history.replaceState(null,'','#comparison');
  mode=m;get('matrix').hidden=separate||m==='detail';get('detail').hidden=m!=='detail';
  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(m===b.dataset.mode)));
  if(separate)return;
@@ -2433,7 +2486,7 @@ function initPortrait(){
   err=get('portraitError'),edit=get('portraitEditor'),txt=get('portraitText'),confirm=get('removeCheck');
  const types=/\.(pdf|docx?|odt|txt|md|rtf|xlsx|csv|pptx|jpeg|jpg|webp|png|heic|heif)$/i;
  let db,record,objectURL,channel,seq=0;
- function fail(s){if(s&&get('uploadDrawer'))get('uploadDrawer').open=true;err.textContent=s;err.hidden=!s}
+ function fail(s){err.textContent=s;err.hidden=!s}
  function busy(state){for(const node of [input,remove,get('writePortrait'),get('saveText'),get('confirmDelete')])node.disabled=state}
  function closeEditor(){edit.hidden=true;if(txt.value){txt.value='';txt.dispatchEvent(new Event('input'))}confirm.hidden=true}
  portraitAPI.types=types;portraitAPI.current=()=>record;portraitAPI.busy=()=>input.disabled;
@@ -2452,7 +2505,7 @@ function initPortrait(){
    link.href=objectURL;link.download=item.name;
    hint.textContent=copy.hidden?'Скачайте файл и прикрепите его в чате с ИИ.':'Текст портрета в UTF-8 автоматически попадёт в промпты карточки.';
   }else hint.textContent='Если портрет уже готов, добавьте его сюда. Если нет, начните с карточки.';
-  box.dataset.ready='yes';if(item&&get('uploadDrawer'))get('uploadDrawer').open=true;portraitAPI.onchange?.();
+  box.dataset.ready='yes';portraitAPI.onchange?.();
  }
  function sessionOnly(){
   db=null;
@@ -2598,7 +2651,7 @@ function makeGuides(){
  label.querySelector('.backupMessage').append(downloadHint);
  h.after(label);get('backupAll').prepend(glyph('download'));
  const wrap=el('div'),rulesLink=guidedLink('rules','Правила работы','clipboard-list');
- rulesLink.id='rulesLink';wrap.className='workHeading';h.before(wrap);wrap.append(h,rulesLink);
+ rulesLink.id='rulesLink';wrap.className='workHeading';h.before(wrap);wrap.append(h,rulesLink);const reports=get('reportDownloads');wrap.before(reports);reports.querySelector('#reportAll').prepend(glyph('download'));reports.querySelectorAll('[data-day]').forEach(b=>b.prepend(glyph('download')));
  get('rules').querySelectorAll('.ruleFlow h3').forEach((heading,index)=>{
   heading.prepend(glyph(['presentation','books','device-laptop'][index]),el('span',String(index+1)))
  });
@@ -2621,7 +2674,7 @@ function makeGuides(){
   for(const a of step.querySelectorAll(':scope > a'))a.append(glyph('arrow-right'))
  }
  document.querySelectorAll('.forTopic a').forEach(a=>a.prepend(glyph(a.hash.startsWith('#plugin')?'puzzle':'message-2')));
- const goals=['Сначала откройте анализ вместе с ведущей. Затем создайте портрет покупателя.','Опишите образ бренда, выберите площадку и продумайте персонажа.','Свяжите программы для покупателей с оформлением магазина.','Выберите места для рекламы, спроектируйте носитель и составьте план.'];
+ const goals=['Сначала откройте анализ вместе со спикером. Затем создайте портрет покупателя.','Опишите образ бренда, выберите площадку и продумайте персонажа.','Свяжите программы для покупателей с оформлением магазина.','Выберите места для рекламы, спроектируйте носитель и составьте план.'];
  const examples=[
   'Выбрали покупателей, которые внимательно читают состав. К следующему занятию консультанты соберут пять вопросов таких покупателей.',
   'Выбрали набор пробников. До пятницы администратор уточнит стоимость у поставщика.',
@@ -2740,8 +2793,9 @@ function makeGuides(){
    if(index===2)why.remove();
    const missing=el('div');missing.className='needBasics';
    missing.append(guidedLink('basics','Сначала заполните харды и софты','arrow-left'));slot.prepend(missing);
-   if(index<3)section.querySelector('label').firstChild.textContent='3. Вставьте результат';
-   else section.querySelector('.galleryHead h4').textContent='3. Загрузите свои картинки';
+   if(index===2)section.querySelector('label').firstChild.textContent='3. Вставьте результат';
+   if(index===1)section.querySelector('label').firstChild.textContent='Вставьте результат, который сгенерирован вместе со спикером';
+   if(index===3)section.querySelector('.galleryHead h4').textContent='3. Загрузите свои картинки';
   }
   const bar=el('div');bar.className='phaseNav';
   if(index>0)bar.append(guidedLink(flowSteps[index-1][0],'Назад','arrow-left'));
@@ -2753,11 +2807,9 @@ function makeGuides(){
  get('cardResult').querySelector('.phaseNav').before(el('p','Кнопка «Скачать всю работу» сохранит ответы и картинки за все дни одним файлом.'),saveCopy);
  const launch=guidedLink('basics','Начать с хардов и софтов','arrow-right','startJourney');launch.id='startJourney';
  card.before(launch);
- const startInfo=el('p','За пять шагов вы соберёте портрет покупателя. Описания и картинки вы создадите в своём ChatGPT.');
+ const startInfo=el('p','За пять шагов вы соберёте портрет покупателя. Харды, софты и поведенческий портрет заполните вручную. Речевой портрет и фотографии вы создадите в своём ChatGPT.');
  launch.before(startInfo);startInfo.className='startInfo';
  get('portraitHeading').prepend(glyph('id'));
- const drawer=el('details');drawer.id='uploadDrawer';drawer.append(el('summary','Загрузить готовый портрет'));
- const ready=get('portraitReady');drawer.append(...Array.from(ready.children).filter(el=>!el.classList.contains('quickCard')));ready.append(drawer);
  get('profile').addEventListener('toggle',()=>{if(!get('profile').open&&get(location.hash.slice(1))?.closest('#profile'))location.hash='audience'});
  get('backupBar').after(get('workNav'));
  const navStart=guidedLink('day-1','Продолжить','arrow-right','resume');navStart.id='resume';get('home').querySelector('.routes').after(navStart);navStart.hidden=true;
@@ -2798,8 +2850,6 @@ function updateGuide(hards,enough){
  for(const [id,title] of [['hard','Харды'],['soft','Софты — черты характера'],['verbs','Поведенческий портрет'],['speech','Речь покупателя']]){
   const block=el('div');block.append(el('b',title),el('p',id==='hard'?hards:get(id).value.trim()||'Пока не заполнено'),guidedLink(id==='verbs'?'verbTask':id==='speech'?'speechTask':'basics','Изменить','pencil'));preview.append(block)
  }
- const a=document.querySelector('.quickCard a');a.textContent=i===0?'Создать портрет':i===4?'Открыть результат':'Продолжить карточку';a.href=next.href;
- if(i&&i!==4)a.textContent='Продолжить карточку';
 }
 const pluginGuide=(()=>{
  const root=get('plugin-guide'),select=get('pgSelect'),options=new Map();
@@ -2811,7 +2861,7 @@ const pluginGuide=(()=>{
  function refresh(){
   const item=options.get(select.value),info=item||example;
   get('pgGet').hidden=!item;get('pgChooseLink').hidden=!!item;
-  get('pgTip').textContent=item?'Название, файл и первое сообщение ниже относятся к выбранному плагину.':options.size?'Выберите плагин из открытых дней. Пока показан пример с подарком.':'Пока показан пример. Когда ведущая откроет день с плагинами, выберите нужную тему в списке.';
+  get('pgTip').textContent=item?'Название, файл и первое сообщение ниже относятся к выбранному плагину.':options.size?'Выберите плагин из открытых дней. Пока показан пример с подарком.':'Пока показан пример. Когда спикер откроет день с плагинами, выберите нужную тему в списке.';
   get('pgFilename').textContent=info.filename;
   get('pgName').textContent=info.title;
   get('pgSearch').textContent='@'+info.title.replace(/^Амарант · /,'').split(' ')[0];
@@ -2858,11 +2908,7 @@ function audienceWorkshop(){
  function hards(){return ['Пол — '+gender(),val('hard')].filter(Boolean).join('\n')}
  const prompts=[],photos=new Map(),urls=new Map(),visuals=new Map(),topicViews=[];
  let db,bus,selection={},canSave=false,working=false;
- const top=el('div');top.className='quickCard';
- const go=el('a','Заполнить карточку');go.href='#profile';
- const quickText=el('button','Скопировать портрет'),quickExport=el('button','Скачать карточку');
- quickText.id='quickText';quickExport.id='quickExport';top.append(go,quickText,quickExport);
- get('portraitReady').append(top);
+ get('portraitReady').hidden=true;
  function error(s){get('cardMsg').hidden=!s;get('cardMsg').textContent=s}
  function plain(){
   return [['Харды',hards()],['Софты — черты характера',val('soft')],['Готовый портрет аудитории',readyText()],['Поведенческий портрет',val('verbs')],['Речевой портрет',val('speech')]].filter(pair=>pair[1]).map(([k,v])=>k+'\n'+v).join('\n\n');
@@ -3113,9 +3159,7 @@ function audienceWorkshop(){
   prompts.forEach(({save,reset})=>{save.disabled=!enough;reset()});
   get('photoMode').value=val('sex');
   const filled=!!readyText()||!!val('result-imageTask')||fields.some(id=>id!=='sex'&&val(id));
-  quickText.hidden=!filled;quickExport.hidden=!filled&&!Object.keys(selection).length;
-  go.textContent=filled||photos.size?'Моя карточка':'Заполнить карточку';
-  get('textOut').disabled=!filled;get('fullOut').disabled=quickExport.hidden;
+  get('textOut').disabled=!filled;get('fullOut').disabled=!filled&&!Object.keys(selection).length;
   get('fillBoth').hidden=enough;get('sexHelp').textContent=any()?'Получится два портрета — мужчина и женщина.':'Получится один портрет.';
   updateGuide(hards(),enough);
   if(val('result-imageTask')){
@@ -3127,8 +3171,7 @@ function audienceWorkshop(){
   refreshResume()
  }
  get('textOut').onclick=()=>copyTrainingText(profileWithNote(),get('textOut'));
- quickText.onclick=()=>copyTrainingText(profileWithNote(),quickText);
- get('fullOut').onclick=quickExport.onclick=exportProfile;
+ get('fullOut').onclick=exportProfile;
  const instruction=el('p','Заполните оба поля. На следующем шаге сайт подготовит задание для ChatGPT.');instruction.id='fillBoth';get('verbTask').before(instruction);
  makeGuides();showPhase('basics');
  // Stable topic ids keep the entries independent of material numbers and display names.
@@ -3610,7 +3653,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(id.startsWith('dayNote'))dayNoteMark(id);
   }
   drawTasks();
-  if(val('portraitText')){get('portraitEditor').hidden=false;get('uploadDrawer').open=true}
+  if(val('portraitText')){get('portraitEditor').hidden=false}
   previews.forEach(fn=>fn());selection=data?.selection||{}
  }
  async function restore(){
@@ -3625,9 +3668,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
   previews.forEach(fn=>fn());renderVisuals();paint()
  }
- get('backupAll').onclick=async()=>{
+ async function exportWork(onlyDay=0,statusEl=notice){
+  const notice=statusEl;
   if(working||portraitAPI.busy()){notice.textContent='Дождитесь загрузки файлов и нажмите ещё раз.';return}
-  if(get('backupAll').hidden){notice.textContent='Пока скачивать нечего. Добавьте результат, запись или картинку.';return}
   if(get('backupAll').disabled)return;
   get('backupAll').disabled=true;
   notice.textContent='Собираем все дни в один файл…';
@@ -3654,6 +3697,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    }
    const body=[];
    for(let day=1;day<=4;day++){
+    if(onlyDay&&day!==onlyDay)continue;
     const content=[];if(day===1&&(intro||attachment))content.push(intro,attachment);
     for(const {topic,title,final,platform,names,answer,question,inputTitle,pictures} of sections.filter(section=>section.day===day)){
      if(!final&&!platform&&!names.some(([,value])=>value.trim())&&!answer.trim()&&!question.trim()&&!pictures.length&&!(day===1&&figures.length))continue;
@@ -3678,12 +3722,17 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     if(content.length)body.push('<h2 class="day">'+escapeHTML(dayHeading(day))+'</h2>',...content)
    }
    const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>AMARANT · Моя работа</title><style>body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b,a{color:#ae0855}.day{color:#235624;border-top:2px solid #bdddb1;padding-top:20px;margin-top:36px}h2{break-after:avoid}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:18px}figure{margin:0;break-inside:avoid}img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff2f8;border-radius:10px}</style><b>AMARANT</b><h1>Моя работа</h1>`;
-   download(new Blob([html,...body,'</html>'],{type:'text/html;charset=utf-8'}),'AMARANT — моя работа.html');
-   notice.textContent='Все заполненные темы за все дни собраны в одном файле. Откройте «AMARANT — моя работа» в папке «Загрузки». После изменений скачайте новую копию.'
+   if(!body.length)body.push('<p>'+(onlyDay?'В работе '+onlyDay+' дня пока нет записей.':'В работе пока нет записей.')+'</p>');
+   const fileName=onlyDay?'AMARANT — работа '+onlyDay+' дня.html':'AMARANT — отчёт за все 4 дня.html';
+   download(new Blob([html,...body,'</html>'],{type:'text/html;charset=utf-8'}),fileName);
+   notice.textContent=(onlyDay?'Работа '+onlyDay+' дня сохранена в файле «'+fileName+'».':'Отчёт за все 4 дня сохранён в файле «'+fileName+'».')+' Откройте его в папке «Загрузки». После изменений скачайте файл ещё раз.'
   }catch{notice.textContent='Не удалось создать файл. Скачайте карточку и изображения отдельно.'}
   finally{get('backupAll').disabled=false}
- };
-  document.addEventListener('amarant-task-download',e=>{const d=e.detail,rows=filledTasks(get('memo'+d).value);if(rows.length)writeAnswer('Задачник Дня '+d,tasksMarkdown(rows),undefined,undefined,false,false)});
+ }
+ get('backupAll').onclick=()=>exportWork(0);
+ document.querySelectorAll('#reportDownloads [data-day]').forEach(b=>b.onclick=()=>exportWork(+b.dataset.day,get('reportStatus')));
+ get('reportAll').onclick=()=>exportWork(0,get('reportStatus'));
+ document.addEventListener('amarant-task-download',e=>{const d=e.detail,rows=filledTasks(get('memo'+d).value);if(rows.length)writeAnswer('Задачник Дня '+d,tasksMarkdown(rows),undefined,undefined,false,false)});
  clearWork.onclick=()=>{ask.hidden=false;get('declineBackup').focus();ask.scrollIntoView({block:'center'})};
  get('declineBackup').onclick=()=>{ask.hidden=true};
  accept.onclick=async()=>{
@@ -3718,6 +3767,7 @@ audienceWorkshop();
 const amarantTitle=document.querySelector('meta[property="og:title"]').content;
 workshopLocks.start();
 function showPortal(key){
+ if(key==='occupied')key='day-2';
  const requested=key;
  const closed=workshopLocks.guarded(key);
  if(closed)key=closed.id;
@@ -3770,10 +3820,11 @@ function showPortal(key){
   document.title=amarantTitle+' | '+(rules?get('workTitle'):pane.querySelector('h2')).textContent;
  }
  function align(){
-  if(location.hash.slice(1)!==key&&!closed)return;
+  if(location.hash.slice(1)!==key&&!closed&&requested!=='occupied')return;
   if(pane?.id==='plugin-guide'&&key!==pane.id){get(key)?.scrollIntoView({block:'start'});return}
   if(closed){closed.querySelector('.dayGate')?.scrollIntoView({block:'center'});return}
-  if(workshop&&get(key)?.matches('.readyKit'))get(key).closest('section').scrollIntoView();
+  if(workshop&&requested==='occupied')get('occupied').scrollIntoView({block:'start'});
+  else if(workshop&&get(key)?.matches('.readyKit'))get(key).closest('section').scrollIntoView();
   else if(workshop&&get(key)?.closest('#profile'))get('profile').scrollIntoView({block:'start'});
   else if(workshop&&get(key)?.matches('.resultText')){
    const field=get(key),section=field.closest('section');
@@ -3795,13 +3846,17 @@ function navigateReport(){
  if(deepBrand)get(location.hash.slice(1)).querySelector('details').open=true;
  const key=location.hash.slice(1)||'comparison', requested=document.getElementById(key),section=requested?.closest('.chapter')||document.getElementById('comparison');
  document.querySelectorAll('.chapter').forEach(p=>{p.hidden=p!==section;const a=document.getElementById('link-'+p.id);if(p.hidden)a.removeAttribute('aria-current');else a.setAttribute('aria-current','page')});
- if(['occupied','advantages','characters'].includes(key))setMode(key);
+ if(['advantages','characters'].includes(key))setMode(key);
  if(key==='comparison'&&['occupied','advantages','characters'].includes(mode))setMode('detail');
  if(section.id==='comparison'&&mode==='detail')fit();
  if(requested?.matches('.story,.solution,#allPositions,#allCustomers,.traitsGrid article,#signals'))requested.scrollIntoView();else window.scrollTo(0,0);
 }
-if(location.hash)history.scrollRestoration='manual';
+// При каждом открытии ссылки на сайт — всегда главная страница с фотографией, без восстановления прошлого раздела.
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+history.scrollRestoration='manual';
 window.addEventListener('hashchange',navigateReport);navigateReport();
+window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash){history.replaceState(null,'',location.pathname+location.search);navigateReport()}});
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank')return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname===location.pathname&&!u.hash&&location.hash){e.preventDefault();history.pushState(null,'',u.pathname+u.search);navigateReport();window.scrollTo(0,0)}},true);
 window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
  const target=get(location.hash.slice(1));
  if(target?.matches('#allPositions,#allCustomers,.traitsGrid article,#signals'))target.scrollIntoView({block:'start'})
