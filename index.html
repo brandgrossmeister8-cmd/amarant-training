@@ -1024,6 +1024,12 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .videoBannerUrl{display:inline-block;margin-top:12px;color:#245630;font:600 16px/1.4 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;word-break:break-all}
 @media(max-width:560px){.videoBanner{padding:16px 14px;margin:2px 0 16px}.videoBannerRow{flex-direction:column;align-items:stretch}.videoBannerBtn{width:100%;min-height:58px;padding:12px 14px}.videoBannerUntil{text-align:center}}
 @media(max-width:560px){.dayDownloads{padding:12px}.dayDownloads button{flex-basis:100%;min-height:60px}}
+.participantCard{margin:4px 0 16px;padding:16px 18px;border:2px solid #2f5f8f;border-radius:16px;background:#f3f8fd}
+.participantCard label{display:block;margin:0 0 8px;color:#1d3f63;font:750 clamp(18px,2vw,22px)/1.25 system-ui,-apple-system,sans-serif}
+.participantCard input{display:block;width:100%;max-width:520px;box-sizing:border-box;min-height:52px;padding:10px 14px;border:2px solid #9db8d4;border-radius:10px;background:#fff;color:#231f20;font:600 18px/1.3 system-ui,-apple-system,sans-serif}
+.participantCard input:focus{outline:3px solid #2f5f8f55;border-color:#2f5f8f}
+.participantCard .participantHint{margin:8px 0 0;color:#3b4a5a;font-size:15px;line-height:1.4}
+@media(max-width:560px){.participantCard{padding:12px}.participantCard input{max-width:none}}
 #training details.takenBox{margin:0}
 #training details.takenBox>summary{cursor:pointer;font:700 clamp(17px,1.8vw,20px)/1.3 system-ui,-apple-system,sans-serif;color:#163d34;padding:4px 0}
 #training #occupied details.takenBox #taken-text{font:normal 13px/1.5 system-ui,-apple-system,sans-serif;padding:8px 12px;margin:8px 0;border-left-width:3px}
@@ -1466,6 +1472,7 @@ SOFTWARE.
 
   <section class="workPage" id="day-1" hidden>
     <h2>Целевая аудитория и конкурентные преимущества</h2>
+    <div class="participantCard"><label for="participantName1">Имя и фамилия участника</label><input type="text" id="participantName1" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint1"><p class="participantHint" id="participantHint1">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
     <div class="dayDownloads" data-day-dl="1"><button type="button" class="dayDl" data-dl="1">Скачать работу 1 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="competition"><h3>Разбор конкурентов</h3>
@@ -1551,6 +1558,7 @@ SOFTWARE.
       </div>
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
+    <div class="participantCard"><label for="participantName2">Имя и фамилия участника</label><input type="text" id="participantName2" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint2"><p class="participantHint" id="participantHint2">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
     <div class="dayDownloads" data-day-dl="2"><button type="button" class="dayDl" data-dl="2">Скачать работу 2 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="positioning"><h3>Позиционирование</h3>
@@ -1593,6 +1601,7 @@ SOFTWARE.
       </div>
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
+    <div class="participantCard"><label for="participantName3">Имя и фамилия участника</label><input type="text" id="participantName3" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint3"><p class="participantHint" id="participantHint3">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
     <div class="dayDownloads" data-day-dl="3"><button type="button" class="dayDl" data-dl="3">Скачать работу 3 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="education"><h3>Образовательная программа</h3><template data-fragment="0"></template><div class="forTopic"></div></section>
@@ -1617,6 +1626,7 @@ SOFTWARE.
       </div>
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
+    <div class="participantCard"><label for="participantName4">Имя и фамилия участника</label><input type="text" id="participantName4" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint4"><p class="participantHint" id="participantHint4">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
     <div class="dayDownloads" data-day-dl="4"><button type="button" class="dayDl" data-dl="4">Скачать работу 4 дня</button><button type="button" class="dayDlAll" data-dl="0">Скачать отчёт за все 4 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="channels"><h3>Поиск каналов продвижения</h3>
@@ -2739,6 +2749,7 @@ function makeGuides(){
   const day=get('day-'+i),header=day.querySelector('h2'),intro=el('p',goals[i-1]);intro.className='dayGoal';header.after(intro);
   const dlBar=day.querySelector('.dayDownloads');if(dlBar)intro.before(dlBar);
   const vb=day.querySelector('.videoBanner');if(vb)(dlBar||intro).before(vb);
+  const pc=day.querySelector('.participantCard');if(pc)header.after(pc);
   const links=el('div');links.className='daySwitch';
   if(i>1)links.append(guidedLink('day-'+(i-1),'День '+(i-1),'arrow-left'));
   if(i<4)links.append(guidedLink('day-'+(i+1),'Дальше · День '+(i+1),'arrow-right','forward'));
@@ -3721,6 +3732,14 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
   previews.forEach(fn=>fn());renderVisuals();paint()
  }
+ const participantKey='amarant.participantName';
+ const participantInputs=[...document.querySelectorAll('.participantName')];
+ function participantName(){const v=participantInputs[0]?.value??'';return v.replace(/\s+/g,' ').trim()}
+ function setParticipant(v,skip){for(const f of participantInputs)if(f!==skip&&f.value!==v)f.value=v}
+ try{setParticipant(localStorage.getItem(participantKey)||'')}catch{}
+ for(const f of participantInputs)f.addEventListener('input',()=>{setParticipant(f.value,f);try{if(f.value.trim())localStorage.setItem(participantKey,f.value);else localStorage.removeItem(participantKey)}catch{}});
+ window.addEventListener('storage',e=>{if(e.key===participantKey)setParticipant(e.newValue||'')});
+ function participantFileTag(name){return name.replace(/[^\p{L}\p{N} \-]/gu,'').replace(/\s+/g,'_').replace(/_+/g,'_').replace(/^[_\-]+|[_\-]+$/g,'').slice(0,60)}
  let exportBusy=false;
  async function exportWork(onlyDay=0,statusEl=notice){
   const notice=statusEl;
@@ -3775,9 +3794,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     if((data['dayNote'+day]||'').trim())content.push(block('Мои заметки по тренингу — День '+day,data['dayNote'+day]));
     if(content.length)body.push('<h2 class="day">'+escapeHTML(dayHeading(day))+'</h2>',...content)
    }
-   const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>AMARANT · Моя работа</title><style>body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b,a{color:#ae0855}.day{color:#235624;border-top:2px solid #bdddb1;padding-top:20px;margin-top:36px}h2{break-after:avoid}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:18px}figure{margin:0;break-inside:avoid}img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff2f8;border-radius:10px}</style><b>AMARANT</b><h1>Моя работа</h1>`;
+   const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>AMARANT · Моя работа</title><style>body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b,a{color:#ae0855}.who{margin:4px 0 18px;font-size:20px}.day{color:#235624;border-top:2px solid #bdddb1;padding-top:20px;margin-top:36px}h2{break-after:avoid}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:18px}figure{margin:0;break-inside:avoid}img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff2f8;border-radius:10px}</style><b>AMARANT</b><h1>Моя работа</h1><p class="who"><b>Участник:</b> ${escapeHTML(participantName()||'не указано')}</p>`;
    if(!body.length)body.push('<p>'+(onlyDay?'В работе '+onlyDay+' дня пока нет записей.':'В работе пока нет записей.')+'</p>');
-   const fileName=onlyDay?'AMARANT — работа '+onlyDay+' дня.html':'AMARANT — отчёт за все 4 дня.html';
+   const who=participantFileTag(participantName());
+   const fileName=(onlyDay?'AMARANT — работа '+onlyDay+' дня':'AMARANT — отчёт за все 4 дня')+(who?' — '+who:'')+'.html';
    download(new Blob([html,...body,'</html>'],{type:'text/html;charset=utf-8'}),fileName);
    notice.textContent=(onlyDay?'Работа '+onlyDay+' дня сохранена в файле «'+fileName+'».':'Отчёт за все 4 дня сохранён в файле «'+fileName+'».')+' Откройте его в папке «Загрузки». После изменений скачайте файл ещё раз.'
   }catch{notice.textContent='Не удалось создать файл. Скачайте карточку и изображения отдельно.'}
@@ -3794,6 +3814,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(db)await tx('readwrite',s=>s.clear());
    try{localStorage.removeItem(dayNoteKey)}catch{}
    try{localStorage.removeItem(tasksKey)}catch{}
+   try{localStorage.removeItem(participantKey)}catch{}setParticipant('');
    visuals.clear();readResults(new Map());clearForm();portraitAPI.restore(null);applyForm(null);paint();bus?.postMessage('changed');ask.hidden=true;
    if(db){canSave=true;state.textContent=get('saveLabel').textContent='Автосохранение только в этом браузере'}
    notice.textContent='Работа удалена из браузера.'
