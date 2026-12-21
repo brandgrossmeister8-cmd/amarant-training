@@ -505,6 +505,8 @@ main>#accessNote details[open]>div{max-width:82ch}
 #cardSignal[data-kind=error]{background:#fff0f2;color:#851736;border-color:#ce8297}
 #cardSignal button{padding:6px 12px;background:white;color:inherit;border:1px solid currentColor;border-radius:8px;cursor:pointer}
 #cardSignal button[hidden],body.firstDayLocked #cardSignal,#training.showPluginGuide #cardSignal,#training .dayContents[inert]{display:none!important}
+body.firstDayLocked #profileRestore,#profileFile[hidden],#profileImportStatus:empty{display:none!important}
+#profileRestore{margin:12px 0}#profileImportStatus{font-size:15px;line-height:1.4}
 #training :is(input,textarea,select,section,details){scroll-margin-top:76px}
 #training .saveMark{display:block;font:600 14px/1.35 system-ui;color:#22603a;letter-spacing:normal;text-transform:none;margin:4px 0;grid-column:1/-1}
 #training .saveMark:empty{display:none}
@@ -3022,6 +3024,7 @@ function audienceWorkshop(){
   if(failures.size){announce('error','Есть несохранённые изменения. Не закрывайте страницу.');return}
   if(outstanding||working){announce('busy','Сохраняем…');return}
   if(!canSave)return;
+  if(hasStoredDrafts()){announce('draft','Текст сохранён в черновике этого браузера. Перенос в карточку ожидает записи.');return}
   if(syncNeeded)sync();
   const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   announce('ok','✓ Все изменения сохранены в этом браузере · '+time)
@@ -3732,7 +3735,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(id==='sex')photoModeMark.textContent='Сохраняем…';
   const ok=await storeState({...delta,field:id});
   if(versions[id]!==version||!node)return;
-  markStatus(node,ok);if(id==='sex')markStatus(photoModeMark,ok)
+  markStatus(node,ok);
+  if(ok&&savedDraft(id)?.value===get(id).value)node.textContent='✓ Черновик сохранён в этом браузере';
+  if(id==='sex')photoModeMark.textContent=node.textContent
  }
  for(const id of allFields.slice(fields.length))get(id).addEventListener('input',()=>{
   refreshResume();
@@ -3757,6 +3762,23 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  const pending=new Map();
  function draftKeys(){return [...allFields,...results.map(r=>r.field.id),participantKey,verbCells.key]}
  function readDraft(id){try{return localStorage.getItem(draftPrefix+id)}catch{return null}}
+ function savedDraft(id){
+  try{
+   const d=JSON.parse(readDraft(id));
+   return typeof d?.value==='string'?d:null
+  }catch{return null}
+ }
+ function hasStoredDrafts(){return draftKeys().some(id=>savedDraft(id))}
+ function overlayDrafts(entries){
+  const formData=entries.get('form')||{},values={...formData.values};
+  let selection=formData.selection||{};
+  for(const id of draftKeys()){
+   const draft=savedDraft(id);if(!draft)continue;
+   if(allFields.includes(id)){values[id]=draft.value;selection=draft.selected||selection}
+   else entries.set(id,draft.value)
+  }
+  entries.set('form',{...formData,values,selection})
+ }
  function forgetDraft(id,raw){
   try{if(raw&&readDraft(id)===raw)localStorage.removeItem(draftPrefix+id)}catch{}
  }
@@ -3802,12 +3824,15 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      pending.delete(key);failures.delete(key);syncNeeded=true;return false
     }
     try{
-     await tx('readwrite',s=>writeDelta(s,change));
+     await tx('readwrite',s=>writeDelta(s,change),raw?4500:12000);
      forgetDraft(id,raw||previousDraft);
      if(pending.get(key)===change){pending.delete(key);failures.delete(key)}
      try{bus?.postMessage('changed')}catch{}
      return true
     }catch(err){
+     if(raw&&readDraft(id)===raw&&pending.get(key)===change){
+      pending.delete(key);failures.delete(key);scheduleFlush();return true
+     }
      if(attempt===2)throw err;
      await new Promise(resolve=>setTimeout(resolve,attempt?800:200))
     }
@@ -3820,7 +3845,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    return false
   }finally{
    outstanding--;
-   if(!outstanding&&!failures.size)state.textContent=savedTextLabel;
+   if(!outstanding&&!failures.size)state.textContent=hasStoredDrafts()?'Черновик сохранён в этом браузере':savedTextLabel;
    reflect()
   }
  }
@@ -3993,6 +4018,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   await tx('readonly',s=>{keys=s.getAllKeys();values=s.getAll()},initial?8000:12000);
   if(revision!==stateRevision||outstanding||working||failures.size)return false;
   keys.result.forEach((k,i)=>entries.set(k,values.result[i]));
+  // Read first. A failed write must not prevent access to previously saved work.
+  overlayDrafts(entries);
   if(initial)portraitAPI.connect(db,entries.get('audience'));
   if(entries.has(participantKey))setParticipant(entries.get(participantKey));
   verbCells.loadRows(entries.get(verbCells.key));
@@ -4006,6 +4033,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   renderVisuals();paint();
   for(const view of topicViews)if(view.entries().length)markStatus(view.status,true);
   get('picMessage').textContent=Object.keys(selection).some(k=>photos.has(k))?'✓ '+savedTextLabel:'';
+  for(const id of ['hard','soft'])if(savedDraft(id))fieldMarks[id].textContent='✓ Черновик сохранён в этом браузере';
   return true
  }
  const participantKey='amarant.participantName';
@@ -4187,7 +4215,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   }
  }
  function reportMessage(error,number){
+  if(error.message.startsWith('other-day-'))return 'В файле есть данные за дни '+error.message.slice(10)+'. Сейчас открыт день '+number+'. Выберите файл за этот день.';
   const reason={
+   'no-profile':'В выбранной копии нет хардов и софтов.',
+   heading:'Не удалось определить границы дня. Для хардов и софтов используйте отдельную кнопку под полями.',
    empty:'Выбран пустой файл. Скачайте отчёт ещё раз.',
    large:'Размер файла превышает 180 МБ. Выберите отчёт за один день.',
    unreadable:'Браузер не смог открыть файл. Выберите его заново в папке «Загрузки».',
@@ -4198,7 +4229,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   };
   return (reason[error.message]||'Не удалось разобрать содержимое отчёта за день '+number+'.')+' Карточка не изменена.'
  }
- async function readReport(file,number){
+ async function readReport(file,number,profileOnly=false){
 
   // A detached template never becomes part of the page. Only read text and embedded bytes.
   const template=document.createElement('template');
@@ -4207,15 +4238,22 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(!doc.querySelector('title')?.textContent.startsWith('AMARANT'))throw new Error('format');
   let out={},nodes=[],person='';
   if(heading==='Моя работа'){
-   const day=Array.from(doc.querySelectorAll('h2.day')).find(n=>Number(/^День\s+(\d+)/.exec(n.textContent.trim())?.[1])===number);
-   if(!day)throw new Error('missing');
+   const dayNumber=n=>Number(/^День\s*([1-4])(?:\D|$)/i.exec(n.textContent.replace(/[\u200B-\u200F\uFEFF]/g,'').trim())?.[1]);
+   const headings=Array.from(doc.querySelectorAll('h2')).filter(dayNumber);
+   const day=headings.find(n=>dayNumber(n)===number);
+   const raw=doc.querySelector('template#amarant-day'+number)?.content.textContent;
+   if(!day&&!raw){
+    const found=headings.map(dayNumber).join(', ');
+    if(found)throw new Error('other-day-'+found);
+    throw new Error('missing')
+   }
    const blocks=new Map();let part;
-   for(let n=day.nextElementSibling;n&&!n.matches('h2.day');n=n.nextElementSibling){
+   for(let n=day?.nextElementSibling;n&&!dayNumber(n);n=n.nextElementSibling){
     if(n.matches('h2')){part=[];blocks.set(n.textContent.trim(),part)}
     else if(part){part.push(n);nodes.push(n)}
    }
    person=(doc.querySelector('.who')?.textContent||'').replace(/^Участник:\s*/,'').trim();
-   const raw=doc.querySelector('template#amarant-day'+number)?.content.textContent;
+   if(!day&&raw&&!profileOnly)throw new Error('heading');
    if(number!==1)return readLaterDay(number,blocks,raw,person);
    if(raw){
     const data=JSON.parse(raw);
@@ -4235,6 +4273,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    const v=out[id];if(typeof v!=='string'||!v.trim())continue;
    if(id==='sex'&&!Object.hasOwn(variants,v))invalid();
    values[id]=v.trim()
+  }
+  if(profileOnly){
+   if(!values.hard&&!values.soft)throw new Error('no-profile');
+   return {hard:values.hard,soft:values.soft}
   }
   if(typeof out.visual==='string'&&out.visual.trim())entries.set('result-imageTask',out.visual);
   if(person&&person!=='не указано')entries.set(participantKey,person.slice(0,80));
@@ -4264,12 +4306,13 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(!Object.keys(values).length&&!entries.size&&!images.length)invalid();
   return {entries,values,images}
  }
- function chooseImport(conflicts){
+ function chooseImport(conflicts,blocked=false){
   return new Promise(resolve=>{
    const dialog=el('dialog'),form=el('form');
    dialog.className='restoreDialog';form.method='dialog';
-   form.append(el('h2','В карточке уже есть данные'),el('p','Отличаются записи в разделах «'+conflicts.join('», «')+'». Данные других дней останутся на месте.'));
+   form.append(el('h2',blocked?'Восстановить текст из файла?':'В карточке уже есть данные'),el('p',blocked?'Сейчас карточка не открылась. В этом браузере будет сохранён черновик для полей «'+conflicts.join('», «')+'». При открытии он заменит прежние значения этих полей.':'Отличаются записи в разделах «'+conflicts.join('», «')+'». Данные других дней останутся на месте.'));
    for(const [id,label] of [['onlyEmpty','Заполнить только пустые поля'],['preferFile','Использовать данные из файла'],['cancelImport','Отмена']]){
+    if(blocked&&id==='onlyEmpty')continue;
     const button=el('button',label);button.id=id;button.value=id;form.append(button)
    }
    dialog.append(form);document.body.append(dialog);
@@ -4337,9 +4380,69 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   },30000).catch(e=>{throw result?.error||e});
   return result
  }
+ function setupProfileImport(){
+  const wrap=el('div'),button=el('button','Восстановить харды и софты из файла'),file=el('input'),message=el('p');
+  file.type='file';file.hidden=true;file.id='profileFile';
+  button.type='button';button.id='restoreProfile';button.className='saveWord';
+  message.id='profileImportStatus';message.setAttribute('role','status');
+  wrap.id='profileRestore';wrap.append(button,file,message);
+  get('basics').append(wrap);
+  button.onclick=()=>file.click();
+  file.onchange=async()=>{
+   const source=file.files[0];file.value='';if(!source)return;
+   if(working||loading||outstanding){message.textContent='Дождитесь завершения текущей операции.';return}
+   const ids=['hard','soft'];
+   const blocked=form.dataset.ready!=='yes';
+   const snapshot=ids.map(id=>[get(id).value,readDraft(id)]);
+   const before=stateRevision;
+   button.disabled=true;message.textContent='Читаем харды и софты…';
+   try{
+    const data=await readReport(source,1,true);
+    const fields=ids.filter(id=>data[id]&&(blocked||get(id).value!==data[id]||failures.has(id)||savedDraft(id)));
+    if(!fields.length){message.textContent='Харды и софты уже совпадают с файлом.';return}
+    const conflicts=fields.filter(id=>blocked||get(id).value.trim()&&get(id).value!==data[id]);
+    let selected=fields;
+    if(conflicts.length){
+     const answer=await chooseImport(conflicts.map(id=>fieldLabels[id]),blocked);
+     if(answer==='onlyEmpty')selected=fields.filter(id=>!conflicts.includes(id));
+     else if(answer!=='preferFile'){message.textContent='Восстановление отменено.';return}
+    }
+    if(!selected.length){message.textContent='Нет пустых полей для заполнения.';return}
+    if(before!==stateRevision||working||outstanding||loading||blocked!==(form.dataset.ready!=='yes')||ids.some((id,i)=>snapshot[i][0]!==get(id).value||snapshot[i][1]!==readDraft(id))){
+     message.textContent='Карточка изменилась. Выберите файл ещё раз.';return
+    }
+    if(blocked){
+     const written=[];
+     try{
+      for(const id of selected){
+       const raw=JSON.stringify({value:data[id],token:crypto.randomUUID()});
+       localStorage.setItem(draftPrefix+id,raw);written.push([id,raw]);
+       if(readDraft(id)!==raw)throw new Error()
+      }
+     }catch{
+      for(const [id,raw] of written)if(readDraft(id)===raw){
+       const old=snapshot[ids.indexOf(id)][1];
+       if(old)localStorage.setItem(draftPrefix+id,old);else forgetDraft(id,raw)
+      }
+      message.textContent='Браузер не принял черновик. Сохраните исходный файл.';return
+     }
+     message.textContent='Текст из файла сохранён в черновике этого браузера. Нажмите «Повторить загрузку».';
+     return
+    }
+    for(const id of selected)get(id).value=data[id];
+    await Promise.all(selected.map(id=>saveField(id)));
+    update();
+    message.textContent=selected.some(id=>failures.has(id))?'Браузер не подтвердил запись. Не закрывайте страницу.':
+     selected.some(id=>savedDraft(id))?'Текст из файла сохранён в черновике этого браузера.':'Данные из файла сохранены в этом браузере.';
+    if(!selected.some(id=>failures.has(id)))get('day1Message').textContent=''
+   }catch(e){message.textContent=reportMessage(e,1)}
+   finally{button.disabled=false}
+  }
+ }
  for(const number of [1,2,3,4])setupImport(number);
  function setupImport(number){
  const importButton=get('importDay'+number),picker=get('day'+number+'File'),importNote=get('day'+number+'Message');
+ if(number===1)setupProfileImport();
  function inform(kind,message){importNote.dataset.state=kind;importNote.textContent=message}
  importButton.onclick=()=>picker.click();
  picker.onchange=async()=>{
@@ -4353,6 +4456,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   let committed=false,parsed=false;
   try{
    const report=await readReport(file,number);parsed=true;
+   if(hasStoredDrafts())await recoverDrafts();
    let batch=await importDay(report);
    if(batch.conflicts){
     const mode=await chooseImport(batch.conflicts);
@@ -4506,6 +4610,23 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   });
   for(const [id,raw] of done)forgetDraft(id,raw)
  }
+ let flushTimer;
+ function scheduleFlush(){
+  clearTimeout(flushTimer);
+  flushTimer=setTimeout(async()=>{
+   if(!canSave||!hasStoredDrafts())return;
+   if(outstanding||working||failures.size){if(!failures.size)scheduleFlush();return}
+   try{
+    await recoverDrafts();
+    if(!outstanding&&!working&&!failures.size&&!hasStoredDrafts()){
+     state.textContent=savedTextLabel;
+     for(const id of ['hard','soft'])markLoaded(id);
+     try{bus?.postMessage('changed')}catch{}
+     reflect()
+    }
+   }catch{if(!outstanding&&!working&&!failures.size)reflect()}
+  },1500)
+ }
  let loading=false,syncNeeded=false,syncing=false;
  async function sync(){
   syncNeeded=true;
@@ -4528,13 +4649,15 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    const slow=setTimeout(()=>wait('Ждём данные из браузера. Поля откроются после загрузки.'),1800);
    try{
     db=await openCard();
-    await recoverDrafts();
+    // Drafts are applied to the form before their background write.
     if(!await restore(true))throw new Error('card-load-interrupted');
     canSave=true;loading=false;clearWork.disabled=false;form.dataset.ready='yes';
     for(const work of document.querySelectorAll('.dayContents:not([hidden])'))work.inert=false;
+    get('basics').append(get('profileRestore'));
     requestAnimationFrame(()=>{growTasks();verbCells.growAll()});
     state.textContent='Личная карточка в этом браузере';
     announce('ok',get('resume').hidden&&!participantName()?'Автосохранение включено в этом браузере':'✓ Сохранено в этом браузере · Карточка загружена');
+    if(hasStoredDrafts()){reflect();scheduleFlush()}
     try{navigator.storage?.persist?.().catch(()=>{})}catch{}
     try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=sync}catch{}
     window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
@@ -4548,6 +4671,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   loading=false;retry.hidden=false;
   state.textContent='Карточка не открылась';
   announce('error','Не удалось прочитать карточку. Не очищайте данные браузера. Повторите загрузку.')
+  get('day-1').querySelector('h2').after(get('profileRestore'));
  }
  retry.onclick=loadCard;
  loadCard()
