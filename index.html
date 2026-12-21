@@ -2997,7 +2997,7 @@ function audienceWorkshop(){
  window.addEventListener('beforeunload',event=>{if(working||outstanding>0||(!canSave&&!get('resume').hidden)){event.preventDefault();event.returnValue=true}});
  const form=get('profile'),state=get('saveState'),gallery=get('myGallery');
  const fields=['hard','soft','sex','verbs','speech'],variants={man:'мужчина',woman:'женщина',any:'мужчина и женщина'};
- const val=k=>get(k).value.trim(),any=()=>val('sex')==='any',gender=()=>variants[val('sex')];
+ const val=k=>k==='verbs'?[verbCells?.plainText(),get('verbs').value.trim()].filter(Boolean).join('\n'):get(k).value.trim(),any=()=>val('sex')==='any',gender=()=>variants[val('sex')];
  function hards(){return ['Пол — '+gender(),val('hard')].filter(Boolean).join('\n')}
  const prompts=[],photos=new Map(),urls=new Map(),visuals=new Map(),topicViews=[];
  let db,bus,selection={},canSave=false,working=false;
@@ -3543,7 +3543,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    t.addEventListener('input',()=>{oninput(t.value);grow(t);save();updateGuideLater()});
    return t
   }
-  function updateGuideLater(){try{verbsField.dispatchEvent(new Event('verbcells'))}catch{}}
+  function updateGuideLater(){try{verbsField.dispatchEvent(new Event('input',{bubbles:true}))}catch{}}
   function render(){
    tbody.replaceChildren();
    list.forEach((verb,i)=>{
@@ -3556,7 +3556,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     const tr=el('tr');tr.className='verbRow verbExtra';
     const td1=el('td');td1.className='verbName';
     const inp=el('input');inp.type='text';inp.value=row.verb;inp.placeholder='Свой глагол';inp.maxLength=60;inp.setAttribute('aria-label','Свой глагол');
-    inp.addEventListener('input',()=>{row.verb=inp.value;save()});
+    inp.addEventListener('input',()=>{row.verb=inp.value;save();updateGuideLater()});
     const del=el('button','Убрать');del.type='button';del.className='verbDel';del.setAttribute('aria-label','Убрать свой глагол');
     del.onclick=()=>{extra.splice(i,1);save();render();updateGuideLater()};
     td1.append(inp,del);
@@ -3616,7 +3616,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    }
    status.textContent=ok?'Скопировано':'Не удалось скопировать. Выгрузите таблицу глаголов файлом.'
   };
-  function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld()}
+  function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld();updateGuideLater()}
   window.addEventListener('resize',()=>tbody.querySelectorAll('textarea').forEach(grow));
   return {filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
  })();
