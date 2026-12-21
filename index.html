@@ -1017,8 +1017,8 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .dayDownloads button:hover{box-shadow:0 0 0 3px #b90d5d44}
 .dayDownloads .dayDlStatus{flex-basis:100%;margin:0;font-size:15px;color:#235624}
 .dayDownloads .dayDlStatus:empty{display:none}
-#day1Message[data-state=error]{color:#932047}
-#day1File[hidden]{display:none!important}
+.dayDownloads .dayDlStatus[data-state=error]{color:#932047}
+.dayDownloads input[hidden]{display:none!important}
 .restoreDialog{max-width:min(92vw,480px);padding:24px;border:1px solid #ccd8ce;border-radius:18px;color:#193f36}
 .restoreDialog::backdrop{background:#142e2a80}
 .restoreDialog h2{font:650 23px/1.2 system-ui;margin:0}
@@ -1605,7 +1605,7 @@ SOFTWARE.
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
     <div class="participantCard"><label for="participantName2">Имя и фамилия участника</label><input type="text" id="participantName2" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint2"><p class="participantHint" id="participantHint2">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
-    <div class="dayDownloads" data-day-dl="2"><button type="button" class="dayDl" data-dl="2">Скачать работу 2 дня</button><p class="dayDlStatus" role="status"></p></div>
+    <div class="dayDownloads" data-day-dl="2"><button type="button" class="dayDl" data-dl="2">Скачать работу 2 дня</button><button type="button" class="dayDlAll" id="importDay2">Восстановить из файла</button><input id="day2File" type="file" hidden accept=".html,.htm,text/html"><p id="day2Message" class="dayDlStatus" role="status"></p><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="positioning"><h3>Позиционирование</h3>
 <p class="manualNote strategyNote"><b>Делаем / генерируем самостоятельно вместе со спикером — не используйте GPT.</b></p>
@@ -1648,7 +1648,7 @@ SOFTWARE.
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
     <div class="participantCard"><label for="participantName3">Имя и фамилия участника</label><input type="text" id="participantName3" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint3"><p class="participantHint" id="participantHint3">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
-    <div class="dayDownloads" data-day-dl="3"><button type="button" class="dayDl" data-dl="3">Скачать работу 3 дня</button><p class="dayDlStatus" role="status"></p></div>
+    <div class="dayDownloads" data-day-dl="3"><button type="button" class="dayDl" data-dl="3">Скачать работу 3 дня</button><button type="button" class="dayDlAll" id="importDay3">Восстановить из файла</button><input id="day3File" type="file" hidden accept=".html,.htm,text/html"><p id="day3Message" class="dayDlStatus" role="status"></p><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="education"><h3>Образовательная программа</h3><template data-fragment="0"></template><div class="forTopic"></div></section>
       <section id="service"><h3>Сервисная программа</h3><template data-fragment="1"></template><div class="forTopic"></div></section>
@@ -1673,7 +1673,7 @@ SOFTWARE.
       <a class="videoBannerUrl" href="https://t.me/+G3ZlZm4VQMFkYmJi" target="_blank" rel="noopener noreferrer">https://t.me/+G3ZlZm4VQMFkYmJi</a>
     </aside>
     <div class="participantCard"><label for="participantName4">Имя и фамилия участника</label><input type="text" id="participantName4" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint4"><p class="participantHint" id="participantHint4">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
-    <div class="dayDownloads" data-day-dl="4"><button type="button" class="dayDl" data-dl="4">Скачать работу 4 дня</button><button type="button" class="dayDlAll" data-dl="0">Скачать отчёт за все 4 дня</button><p class="dayDlStatus" role="status"></p></div>
+    <div class="dayDownloads" data-day-dl="4"><button type="button" class="dayDl" data-dl="4">Скачать работу 4 дня</button><button type="button" class="dayDlAll" id="importDay4">Восстановить из файла</button><input id="day4File" type="file" hidden accept=".html,.htm,text/html"><p id="day4Message" class="dayDlStatus" role="status"></p><button type="button" class="dayDlAll" data-dl="0">Скачать отчёт за все 4 дня</button><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="channels"><h3>Поиск каналов продвижения</h3>
         <template data-fragment="0"></template>
@@ -4030,8 +4030,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    visual:sections.find(x=>x.topic==='imageTask')?.answer||'',verbs:verbCells.snapshot()};
   return '<template id="amarant-day1">'+escapeHTML(JSON.stringify(record))+'</template>'
  }
- const importButton=get('importDay1'),picker=get('day1File'),importNote=get('day1Message');
- function inform(kind,message){importNote.dataset.state=kind;importNote.textContent=message}
+
+
  const fieldLabels={hard:'Харды',soft:'Софты',sex:'Выбор портрета',speech:'Речевой портрет',verbs:'Поведенческий портрет',memo1:'Задачник',dayNote1:'Заметки',portraitText:'Текст портрета'};
  const invalid=()=>{throw new Error('invalid report')};
  const rowsOf=table=>Array.from(table.rows,row=>Array.from(row.cells,c=>c.textContent.trim()));
@@ -4073,9 +4073,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    const table=nodes.find(n=>n.matches('table,.tableScroll'));
    const rows=table?rowsOf(table.matches('table')?table:table.querySelector('table')).slice(1):[];
    if(title.startsWith('Мои заметки по тренингу'))out.dayNote1=linesOf(nodes);
-   if(title.startsWith('Задачник')){
-    out.memo1=rows.length?serializeTasks(rows.map(([what='',who='',when=''])=>({what:what.replaceAll('<br>','\n'),who,when:when.replace(/^(\d\d)\.(\d\d)\.(\d{4})$/,'$3-$2-$1')}))):linesOf(nodes)
-   }
+   if(title.startsWith('Задачник'))out.memo1=readTasks(nodes);
+
+
    if(title.startsWith('Поведенческий портрет')&&rows.length){
     out.rows=rows;
     // The older report printed these rows both in the profile and in its table.
@@ -4094,24 +4094,129 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   return new Blob([bytes],{type:m[1]})
  }
- async function readReport(file){
-  if(!/\.html?$/i.test(file.name)||!file.size||file.size>180*1024*1024)invalid();
+ // The selected day defines the allowed keys. File content cannot select other days.
+ const dayLabels={
+  2:{finalPosition:'Финальное позиционирование после оценки',finalPlatform:'Финальная площадка',
+   educationName:'Название образовательной программы',serviceName:'Название сервисной программы',
+   loyaltyName:'Название программы лояльности',rewardName:'Название бонусов'},
+  3:{},4:{profitableChannels:'Номера рентабельных каналов'}
+ };
+ function daySchema(day){
+  const items=results.filter(item=>item.day===day);
+  const fields={...dayLabels[day],['memo'+day]:'Задачник', ['dayNote'+day]:'Мои заметки по тренингу'};
+  for(const item of items)if(item.input)fields[item.input.id]=item.inputTitle;
+  return {items,fields}
+ }
+ function recoveryCopy(day,data,sections){
+  if(day===1)return dayOneCopy(data,sections);
+  const {fields}=daySchema(day);
+  const record={version:1,day,
+   fields:Object.fromEntries(Object.keys(fields).map(k=>[k,data[k]])),
+   answers:Object.fromEntries(sections.filter(s=>s.day===day).map(s=>[s.topic,s.answer]))};
+  return '<template id="amarant-day'+day+'">'+escapeHTML(JSON.stringify(record))+'</template>'
+ }
+ function readTasks(nodes){
+  const table=nodes.find(n=>n.matches('table,.tableScroll'));
+  if(!table)return linesOf(nodes);
+  const rows=rowsOf(table.matches('table')?table:table.querySelector('table')).slice(1);
+  return serializeTasks(rows.map(([what='',who='',when=''])=>({
+   what:what.replaceAll('<br>','\n'),who,when:when.replace(/^(\d\d)\.(\d\d)\.(\d{4})$/,'$3-$2-$1')
+  })))
+ }
+ async function readLaterDay(day,blocks,raw,person){
+  const {items,fields}=daySchema(day);
+  const entries=new Map(),values={},labels=new Map();
+  const data=raw?JSON.parse(raw):null;
+  if(raw&&(!data||data.version!==1||data.day!==day||!data.fields||!data.answers))invalid();
+  function putField(id,value){
+   if(typeof value!=='string')invalid();
+   if(value.trim())values[id]=value
+  }
+  for(const [id,title] of Object.entries(fields)){
+   if(data)putField(id,data.fields[id]);
+   else if(id.startsWith('memo')||id.startsWith('dayNote')){
+    const nodes=Array.from(blocks).find(([h])=>h.startsWith(title))?.[1];
+    if(nodes)putField(id,id.startsWith('memo')?readTasks(nodes):linesOf(nodes))
+   }else if(blocks.has(title))putField(id,linesOf(blocks.get(title)))
+  }
+  for(const item of items){
+   const {topic,title,field,input}=item,nodes=[...(blocks.get(title)||[])];
+   if(!data&&input&&nodes[0]?.matches('p')&&nodes[0].firstElementChild?.matches('b')){
+    const head=nodes[0].firstElementChild;
+    const rest=nodes[0].textContent.slice(head.textContent.length);
+    if(/^\s*·/.test(rest)){nodes.shift();putField(input.id,rest.replace(/^\s*·\s*/,''))}
+   }
+   const answer=data?data.answers[topic]:linesOf(nodes);
+   if(typeof answer!=='string')invalid();
+   if(answer.trim()){entries.set(field.id,answer);labels.set(field.id,title)}
+   const view=topicViews.find(v=>v.topic===topic);
+   if(!view)continue;
+   const pictures=nodes.flatMap(n=>Array.from(n.querySelectorAll('figure img')));
+   if(pictures.length>view.keys.length)invalid();
+   for(const [i,img] of pictures.entries()){
+    const blob=await readImage(img);
+    entries.set(view.keys[i],blob);labels.set(view.keys[i],'Изображения · '+title)
+   }
+  }
+  if(!Object.keys(values).length&&!entries.size)invalid();
+  if(person&&person!=='не указано'&&!participantName())entries.set(participantKey,person.slice(0,80));
+  return {values,entries,labels,fieldLabels:fields,images:[]}
+ }
+ async function readImage(img){
+  try{
+   const blob=decodeData(img.getAttribute('src'));
+   try{
+    const bitmap=await createImageBitmap(blob);bitmap.close()
+   }catch{
+    const image=new Image(),url=URL.createObjectURL(blob);
+    try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
+   }
+   return blob
+  }catch{throw new Error('image')}
+ }
+ async function reportText(file){
+  if(!file.size)throw new Error('empty');
+  if(file.size>180*1024*1024)throw new Error('large');
+  try{return await file.text()}catch{
+   return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(new Error('unreadable'));
+    reader.readAsText(file)
+   })
+  }
+ }
+ function reportMessage(error,number){
+  const reason={
+   empty:'Выбран пустой файл. Скачайте отчёт ещё раз.',
+   large:'Размер файла превышает 180 МБ. Выберите отчёт за один день.',
+   unreadable:'Браузер не смог открыть файл. Выберите его заново в папке «Загрузки».',
+   image:'Не удалось прочитать изображение в отчёте. Попробуйте другую копию.',
+   missing:'В этом файле нет данных за день '+number+'. Выберите отчёт нужного дня или общий отчёт.',
+   format:'Файл не похож на отчёт AMARANT. Выберите скачанный HTML-файл.',
+   damaged:'Не удалось прочитать сохранённые поля отчёта. Выберите другую копию.'
+  };
+  return (reason[error.message]||'Не удалось разобрать содержимое отчёта за день '+number+'.')+' Карточка не изменена.'
+ }
+ async function readReport(file,number){
+
   // A detached template never becomes part of the page. Only read text and embedded bytes.
   const template=document.createElement('template');
-  template.innerHTML=await file.text();
+  template.innerHTML=await reportText(file);
   const doc=template.content,heading=doc.querySelector('h1')?.textContent.trim();
-  if(!doc.querySelector('title')?.textContent.startsWith('AMARANT'))invalid();
+  if(!doc.querySelector('title')?.textContent.startsWith('AMARANT'))throw new Error('format');
   let out={},nodes=[],person='';
   if(heading==='Моя работа'){
-   const day=Array.from(doc.querySelectorAll('h2.day')).find(n=>/^День 1\b/.test(n.textContent.trim()));
-   if(!day)invalid();
+   const day=Array.from(doc.querySelectorAll('h2.day')).find(n=>Number(/^День\s+(\d+)/.exec(n.textContent.trim())?.[1])===number);
+   if(!day)throw new Error('missing');
    const blocks=new Map();let part;
    for(let n=day.nextElementSibling;n&&!n.matches('h2.day');n=n.nextElementSibling){
     if(n.matches('h2')){part=[];blocks.set(n.textContent.trim(),part)}
     else if(part){part.push(n);nodes.push(n)}
    }
    person=(doc.querySelector('.who')?.textContent||'').replace(/^Участник:\s*/,'').trim();
-   const raw=doc.querySelector('template#amarant-day1')?.content.textContent;
+   const raw=doc.querySelector('template#amarant-day'+number)?.content.textContent;
+   if(number!==1)return readLaterDay(number,blocks,raw,person);
    if(raw){
     const data=JSON.parse(raw);
     if(data.version!==1||!data.fields||!Array.isArray(data.verbs))invalid();
@@ -4121,7 +4226,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     }
     out.visual=data.visual;out.rows=data.verbs
    }else out=legacyFields(blocks)
-  }else if(heading==='Портрет целевой аудитории'){
+  }else if(number===1&&heading==='Портрет целевой аудитории'){
    nodes=Array.from(doc.querySelectorAll('section'));
    parseProfile(doc.querySelector('p')?.textContent||'',out)
   }else invalid();
@@ -4146,8 +4251,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    }
    for(const fig of node.querySelectorAll('figure')){
     const img=fig.querySelector('img');if(!img)continue;
-    const blob=decodeData(img.getAttribute('src'));
-    const bitmap=await createImageBitmap(blob);bitmap.close();
+    const blob=await readImage(img);
+
     const label=fig.querySelector('figcaption')?.textContent.trim();
     let role=label==='Женщина'?'woman':label==='Мужчина'?'man':'';
     if(label==='Выбранный портрет')role=values.sex==='any'?'one':values.sex;
@@ -4163,7 +4268,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   return new Promise(resolve=>{
    const dialog=el('dialog'),form=el('form');
    dialog.className='restoreDialog';form.method='dialog';
-   form.append(el('h2','В карточке уже есть данные'),el('p','Отличаются записи в разделах «'+conflicts.join('», «')+'». Данные дней 2–4 останутся на месте.'));
+   form.append(el('h2','В карточке уже есть данные'),el('p','Отличаются записи в разделах «'+conflicts.join('», «')+'». Данные других дней останутся на месте.'));
    for(const [id,label] of [['onlyEmpty','Заполнить только пустые поля'],['preferFile','Использовать данные из файла'],['cancelImport','Отмена']]){
     const button=el('button',label);button.id=id;button.value=id;form.append(button)
    }
@@ -4187,14 +4292,14 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const [id,value] of Object.entries(report.values)){
    const old=values[id]??get(id).value;
    const current=id==='sex'&&old==='any'&&!Object.keys(selected).length?'':old;
-   if(take(fieldLabels[id],current,value)){values[id]=value;changed=true}
+   if(take((report.fieldLabels||fieldLabels)[id],current,value)){values[id]=value;changed=true}
   }
   const labels=new Map([[participantKey,'Участник'],[verbCells.key,'Таблица глаголов'],['result-imageTask','Визуальный портрет'],['audience','Исходный файл']]);
   for(const [id,value] of report.entries){
    let old=dbEntries.get(id);
    if(id===participantKey)old??=participantName();
    if(id===verbCells.key&&!old&&verbCells.filled())old=verbCells.encodeRows(verbCells.snapshot());
-   if(take(labels.get(id),old,value))changes.set(id,value)
+   if(take(report.labels?.get(id)||labels.get(id),old,value))changes.set(id,value)
   }
   let free=1;
   for(const {role,blob} of report.images){
@@ -4232,6 +4337,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   },30000).catch(e=>{throw result?.error||e});
   return result
  }
+ for(const number of [1,2,3,4])setupImport(number);
+ function setupImport(number){
+ const importButton=get('importDay'+number),picker=get('day'+number+'File'),importNote=get('day'+number+'Message');
+ function inform(kind,message){importNote.dataset.state=kind;importNote.textContent=message}
  importButton.onclick=()=>picker.click();
  picker.onchange=async()=>{
   const file=picker.files[0];picker.value='';if(!file)return;
@@ -4240,10 +4349,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   }
   const training=get('training');
   working=true;training.inert=true;stateRevision++;
-  inform('busy','Читаем файл первого дня…');
+  inform('busy','Читаем отчёт за день '+number+'…');
   let committed=false,parsed=false;
   try{
-   const report=await readReport(file);parsed=true;
+   const report=await readReport(file,number);parsed=true;
    let batch=await importDay(report);
    if(batch.conflicts){
     const mode=await chooseImport(batch.conflicts);
@@ -4257,13 +4366,13 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(!await restore())throw new Error('refresh');
    if(updates.has(verbCells.key))try{localStorage.setItem(verbCells.key,updates.get(verbCells.key))}catch{}
    if(updates.has(participantKey))try{localStorage.setItem(participantKey,updates.get(participantKey))}catch{}
-   if(updates.has('form')){rememberDayNote('dayNote1');rememberTasks()}
+   if(updates.has('form')){rememberDayNote('dayNote'+number);rememberTasks()}
    try{bus?.postMessage('changed')}catch{}
    reflect();growTasks();verbCells.growAll();
-   inform('done',updates.size?'Данные первого дня восстановлены и сохранены в этом браузере.':'Новых данных нет. Текущая карточка сохранена.')
+   inform('done',updates.size?'День '+number+'. Данные восстановлены и сохранены в этом браузере.':'Новых данных нет. Текущая карточка сохранена.')
   }catch(e){
    inform('error',committed?'Данные записаны. Обновите страницу, чтобы увидеть их.':
-    !parsed?'Выберите HTML-файл «AMARANT — работа 1 дня» или общий отчёт с данными первого дня. Карточка не изменена.':
+    !parsed?reportMessage(e,number):
     e.message==='changed'?'Карточка изменилась в другой вкладке. Выберите файл заново.':
     e.message==='photo-limit'?'Не хватает свободных мест для фотографий. Карточка не изменена.':
     'Не удалось записать данные. Проверьте свободное место и повторите. Карточка не изменена.')
@@ -4272,6 +4381,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(syncNeeded)sync()
   }
  };
+ }
  let exportBusy=false;
  async function exportWork(onlyDay=0,statusEl=notice){
   const notice=statusEl;
@@ -4285,7 +4395,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    topic,title,day,final:topic==='positioning'?data.finalPosition:'',platform:topic==='play'?data.finalPlatform:'',names:topic==='program-names'?[['Название образовательной программы',data.educationName],['Название сервисной программы',data.serviceName],['Название программы лояльности',data.loyaltyName]]:topic==='bonus'?[['Название бонусов',data.rewardName]]:topic==='channels'?[['Номера рентабельных каналов',data.profitableChannels]]:[],answer:field.value,question:input?data[input.id]:'',inputTitle,
    pictures:topicViews.find(view=>view.topic===topic)?.entries()||[]
   }));
-  const recovery=onlyDay===1||!onlyDay?dayOneCopy(data,sections):"";
+  const recovery=(onlyDay?[onlyDay]:[1,2,3,4]).map(day=>recoveryCopy(day,data,sections)).join('');
   try{
    const block=(title,text)=>text?.trim()?'<h2>'+escapeHTML(title)+'</h2>'+answerHTML(text):'';
    const intro=block('Портрет покупателя',profile)+block('Текст портрета',data.portraitText);
