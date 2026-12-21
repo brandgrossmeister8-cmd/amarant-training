@@ -2406,6 +2406,7 @@ const workshopLocks=(()=>{
    }
    work.querySelectorAll('template[data-fragment]').forEach(t=>{t.outerHTML=data.blocks[+t.dataset.fragment]});
    work.querySelectorAll('input[data-hint]').forEach(f=>{f.placeholder=data.hints[+f.dataset.hint]});
+   if(n===2)work.querySelectorAll('#positioning a[href="#occupied"]').forEach(a=>{if(a.textContent.trim()==='Посмотреть занятые позиции')a.remove()});
    for(const a of work.querySelectorAll('.steps section > a'))a.append(glyph('arrow-right'));
    work.querySelectorAll('.characterRoute span').forEach((item,i)=>item.prepend(glyph(['bulb','hand-click','file-check'][i])));
    connectResources(data.resources);
