@@ -2994,7 +2994,7 @@ const pluginGuide=(()=>{
  return {add,refresh}
 })();
 function audienceWorkshop(){
- let outstanding=0;
+ let outstanding=0,stateRevision=0;
  window.addEventListener('beforeunload',event=>{if(working||outstanding>0||(!canSave&&!get('resume').hidden)){event.preventDefault();event.returnValue=true}});
  const form=get('profile'),state=get('saveState'),gallery=get('myGallery');
  const fields=['hard','soft','sex','verbs','speech'],variants={man:'мужчина',woman:'женщина',any:'мужчина и женщина'};
@@ -3504,8 +3504,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   let revision=0;
   field.addEventListener('input',async()=>{
    const r=++revision;status.textContent='Сохраняем…';if(image)update();else refreshResume();
-   await storeState({result:field});
-   if(revision===r)mark(canSave)
+   const saved=await storeState({result:field});
+   if(revision===r)mark(saved)
   });
   const input=host.querySelector('.inputTask input');
   results.push({topic:host.id,title,day,field,mark,input,inputTitle:input?.labels[0]?.textContent})
@@ -3659,7 +3659,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(note){get('memoState'+id.slice(-1)).textContent='Сохраняем…';rememberTasks()}
   const dayNote=id.startsWith('dayNote');
   if(dayNote){get('dayNoteState'+id.slice(-1)).textContent='Сохраняем…';rememberDayNote(id)}
-  await storeState();
+  await storeState({field:id});
   if(note&&outstanding===0)memoMark(id);
   if(dayNote&&outstanding===0)dayNoteMark(id)
  });
@@ -3674,9 +3674,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
  }
  async function storeState(delta={}){
-  if(!canSave)return;
+  stateRevision++;
+  if(!canSave)return false;
   state.textContent=get('saveLabel').textContent='Сохраняем…';
-  const values=delta.result?null:snapshot();outstanding++;
+  const values=delta.field?{[delta.field]:get(delta.field).value}:null, selected=delta.selection?{...selection}:null;outstanding++;
   try{
    await tx('readwrite',s=>{
     if(delta.result){
@@ -3684,14 +3685,18 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      if(value)s.put(value,id);else s.delete(id);
      return
     }
-    s.put({values,selection},'form');
+    if(values||selected){
+     const request=s.get('form');
+     request.onsuccess=()=>{const previous=request.result||{};s.put({values:{...(previous.values||{}),...(values||{})},selection:selected||previous.selection||{}},'form')}
+    }
     for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
    });
    if(outstanding===1&&canSave){get('saveLabel').textContent='Автосохранение только в этом браузере';state.textContent='Сохранено в этом браузере'}
-   bus?.postMessage('changed')
+   bus?.postMessage('changed');return true
   }catch(err){
-   if(isQuotaError(err)){error(storageProblem(err));state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
+   if(isQuotaError(err)){canSave=false;const message=storageProblem(err);error(message);showStorageWarn(message);state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
    else{offline();error('Не удалось сохранить изменения. Скачайте всю работу перед выходом.')}
+   return false
   }finally{outstanding--;if(!outstanding)for(let i=1;i<=4;i++)memoMark('memo'+i)}
  }
  function caption(role){return role==='man'?'Мужчина':role==='woman'?'Женщина':'Выбранный портрет'}
@@ -3723,7 +3728,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      const ask=el('div');ask.className='portraitConfirm dropAsk';
      ask.append(el('span','Убрать эту фотографию из карточки?'));
      const yes=el('button','Да, убрать'),no=el('button','Отмена');yes.type=no.type='button';
-     yes.onclick=()=>{delete selection[id];paint();storeState()};
+     yes.onclick=()=>{delete selection[id];paint();storeState({selection:true})};
      no.onclick=()=>{ask.remove();del.focus()};
      ask.append(yes,no);tile.append(ask);yes.focus()
     };
@@ -3813,7 +3818,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    for(const [key,value] of Object.entries(selection))if(value===role||value==='one')delete selection[key];
    if(urls.has(id))URL.revokeObjectURL(urls.get(id));urls.delete(id);
    photos.set(id,blob);selection[id]=role;
-   await storeState({photos:[id]});
+   await storeState({photos:[id],selection:true});
    msg.textContent=canSave?'Фотография добавлена.':'Фотография добавлена, но браузер её не сохранил. Скачайте всю работу перед выходом.'
   }catch(err){msg.textContent=err?.user||imageReadError(files[0])}
   finally{working=false;paint()}
@@ -3823,11 +3828,11 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    const actual=role==='one'&&previous!=='any'?previous:role;
    selection[key]=actual
   }
-  paint();storeState()
+  paint();storeState({field:'sex',selection:true})
  }
  get('photoMode').onchange=()=>{const previous=val('sex');get('sex').value=get('photoMode').value;changeSex(previous)};
  for(const id of fields)get(id).addEventListener('input',()=>{
-  if(id==='sex')changeSex(get('photoMode').value);else{update();storeState()}
+  if(id==='sex')changeSex(get('photoMode').value);else{update();storeState({field:id})}
  });
  get('series').onchange=update;
  function clearForm(){
@@ -3859,11 +3864,12 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   previews.forEach(fn=>fn());selection=data?.selection||{}
  }
  async function restore(){
-  const entries=new Map();
+  const revision=stateRevision,entries=new Map();
   await tx('readonly',s=>{
    const cur=s.openCursor();
    cur.onsuccess=()=>{const c=cur.result;if(c){entries.set(c.key,c.value);c.continue()}}
   });
+  if(revision!==stateRevision||outstanding||working)return;
   resetURLs();photos.clear();visuals.clear();
   applyForm(entries.get('form'));readResults(entries);
   for(const [k,v] of entries)if(/^(peer|[1-8]|portrait-(?:woman|man))$/.test(k)&&v instanceof Blob)photos.set(k,v);
