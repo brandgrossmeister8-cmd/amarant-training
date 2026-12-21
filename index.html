@@ -503,6 +503,7 @@ main>#accessNote details[open]>div{max-width:82ch}
 #cardSignal{position:sticky;top:0;z-index:80;order:-10;display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 12px;margin:0 0 12px;background:#fff2d9;color:#663900;border:1px solid #d6b780;border-radius:10px;font:600 15px/1.35 system-ui;text-align:center}
 #cardSignal[data-kind=ok]{background:#e2f3e6;border-color:#95bc9c;color:#144729}
 #cardSignal[data-kind=error]{background:#fff0f2;color:#851736;border-color:#ce8297}
+#cardSignal a{color:inherit;text-decoration:underline}#cardSignal a[hidden]{display:none!important}
 #cardSignal button{padding:6px 12px;background:white;color:inherit;border:1px solid currentColor;border-radius:8px;cursor:pointer}
 #cardSignal button[hidden],body.firstDayLocked #cardSignal,#training.showPluginGuide #cardSignal,#training .dayContents[inert]{display:none!important}
 body.firstDayLocked #profileRestore,#profileFile[hidden],#profileImportStatus:empty{display:none!important}
@@ -2593,6 +2594,18 @@ function showStorageWarn(text){
  box.hidden=!text;box.textContent=text||''
 }
 
+// Never open a blank replacement over an unreadable database. Recovery is opt-in.
+const cardChoice=new URLSearchParams(location.search).get('card');
+const copyFlag='amarant.recovered.active.v1';
+function copyActive(){try{return localStorage.getItem(copyFlag)==='yes'}catch{return false}}
+const recoveredCard=cardChoice==='recovered'||(cardChoice!=='original'&&copyActive());
+const cardSuffix=recoveredCard?'.recovered.v1':'';
+const cardName='amarant-audience-card'+cardSuffix;
+function cardLink(name,label){
+ const a=el('a',label),url=new URL(location.href);
+ url.searchParams.set('card',name);url.hash='day-1';
+ a.href=url.href;a.target='_blank';a.rel='noopener';return a
+}
 function initPortrait(){
  const box=get('portraitReady'), input=get('audienceFile'),name=get('portraitName'),hint=get('portraitHint'),
   link=get('downloadPortrait'),copy=get('copyPortrait'),remove=get('removePortrait'),msg=get('portraitStatus'),
@@ -2682,7 +2695,7 @@ function initPortrait(){
  get('cancelDelete').onclick=()=>{confirm.hidden=true;remove.focus()};
  portraitAPI.connect=(connection,item)=>{
   db=connection;seq++;show(item);busy(false);
-  try{channel=new BroadcastChannel('amarant-workshop-profile');channel.onmessage=refresh}catch{}
+  try{channel=new BroadcastChannel('amarant-workshop-profile'+cardSuffix);channel.onmessage=refresh}catch{}
   window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
  };
 }
@@ -2733,7 +2746,7 @@ function drawTasks(){for(let i=1;i<=4;i++)taskCards[i]?.draw()}
 function growTasks(){for(let i=1;i<=4;i++)taskCards[i]?.grow()}
 window.addEventListener('resize',()=>growTasks());
 window.addEventListener('hashchange',()=>setTimeout(growTasks,0));
-const tasksKey='amarant.tasks.v1';
+const tasksKey='amarant.tasks.v1'+cardSuffix;
 function rememberTasks(){
  try{const saved={};let any=false;for(let i=1;i<=4;i++){const v=get('memo'+i).value;if(v){saved['memo'+i]=v;any=true}}if(any)localStorage.setItem(tasksKey,JSON.stringify(saved));else localStorage.removeItem(tasksKey)}catch{}
 }
@@ -3014,9 +3027,12 @@ function audienceWorkshop(){
  get('portraitReady').hidden=true;
  const signal=el('div'),summary=el('span'),retry=el('button','Повторить загрузку');
  signal.id='cardSignal';summary.setAttribute('role','status');retry.id='retryCard';retry.type='button';retry.hidden=true;
- signal.append(summary,retry);get('training').prepend(signal);
+ const switchCard=cardLink(recoveredCard?'original':'recovered',recoveredCard?'Открыть исходную карточку':'Открыть отдельную карточку для восстановления из отчёта');
+ switchCard.id='openRecovery';switchCard.hidden=!recoveredCard&&!copyActive();
+ signal.append(summary,retry,switchCard);get('training').prepend(signal);
  const savedTextLabel='Сохранено в этом браузере';
  function announce(kind,message){
+  if(recoveredCard)message='Отдельная карточка · '+message;
   signal.dataset.kind=kind;summary.textContent=message;
   get('saveLabel').textContent=message
  }
@@ -3552,7 +3568,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  }
  const verbCellsAPI=(()=>{
   const list=["Анализирует", "Беспокоится", "Боится", "Борется", "Вдохновляется", "Водит", "Восхищается", "Гордится", "Дорожит", "Дружит", "Ее/его развлекают", "Ее/его раздражает", "Ждет", "Завидует", "Зависит от", "Избегает", "Имеет", "Инвестирует", "Интересуется", "Ищет", "Копит", "Ловит", "Любит", "Любуется", "Мечтает о", "Налаживает/укрепляет", "Наслаждается", "Настораживается на", "Нежится", "Ненавидит", "Одевается", "Одевается в стиле", "Отвращается", "Отдыхает", "Планирует", "Путешествует", "Радуется", "Разбирается в", "Регулярно посещает", "Рекомендует", "Следит", "Слушает", "Смотрит", "Собирает", "Стремится", "Устаёт", "Хочет", "Ценит", "Читает", "Экономит"];
-  const key='amarant.verbCells.v1';
+  const key='amarant.verbCells.v1'+cardSuffix;
   const verbsField=get('verbs'),label=verbsField.closest('label');
   let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
   const texts=Array.isArray(saved.texts)?saved.texts:[];
@@ -3703,7 +3719,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  }
  const allFields=fields.concat('finalPosition','finalPlatform','educationName','serviceName','loyaltyName','rewardName','profitableChannels','series','feeling','siteUrl','cityName','eventName','bonusName','memo1','memo2','memo3','memo4','dayNote1','dayNote2','dayNote3','dayNote4','portraitText');
  portraitAPI.onchange=update;
-  const dayNoteKey='amarant.dayNotes.v1';
+  const dayNoteKey='amarant.dayNotes.v1'+cardSuffix;
   function rememberDayNote(id){
    try{const saved=JSON.parse(localStorage.getItem(dayNoteKey)||'{}');saved[id]=get(id).value;localStorage.setItem(dayNoteKey,JSON.stringify(saved))}catch{}
   }
@@ -3758,7 +3774,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    try{result=act(tr.objectStore('card'))}catch(err){clearTimeout(timer);try{tr.abort()}catch{}no(err)}
   })
  }
- const draftPrefix='amarant.pending.v1.';
+ const draftPrefix=recoveredCard?'amarant.recovered.pending.v1.':'amarant.pending.v1.';
  const pending=new Map();
  function draftKeys(){return [...allFields,...results.map(r=>r.field.id),participantKey,verbCells.key]}
  function readDraft(id){try{return localStorage.getItem(draftPrefix+id)}catch{return null}}
@@ -4036,7 +4052,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   for(const id of ['hard','soft'])if(savedDraft(id))fieldMarks[id].textContent='✓ Черновик сохранён в этом браузере';
   return true
  }
- const participantKey='amarant.participantName';
+ const participantKey='amarant.participantName'+cardSuffix;
  const participantInputs=[...document.querySelectorAll('.participantName')];
  function participantName(){const v=participantInputs[0]?.value??'';return v.replace(/\s+/g,' ').trim()}
  function setParticipant(v,skip){for(const f of participantInputs)if(f!==skip&&f.value!==v)f.value=v}
@@ -4473,6 +4489,11 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(updates.has('form')){rememberDayNote('dayNote'+number);rememberTasks()}
    try{bus?.postMessage('changed')}catch{}
    reflect();growTasks();verbCells.growAll();
+   if(recoveredCard){
+    try{localStorage.setItem(copyFlag,'yes')}catch{}
+    get('copyInstructions').hidden=true;
+    if(!copyActive()){inform('done','Данные сохранены. Чтобы вернуться к этой карточке, сохраните ссылку из адресной строки.');return}
+   }
    inform('done',updates.size?'День '+number+'. Данные восстановлены и сохранены в этом браузере.':'Новых данных нет. Текущая карточка сохранена.')
   }catch(e){
    inform('error',committed?'Данные записаны. Обновите страницу, чтобы увидеть их.':
@@ -4560,6 +4581,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   accept.disabled=true;get('training').inert=true;
   try{
    if(db)await tx('readwrite',s=>s.clear());
+   if(recoveredCard)try{localStorage.removeItem(copyFlag)}catch{}
    stateRevision++;pending.clear();failures.clear();
    for(const id of draftKeys())forgetDraft(id,readDraft(id));
    for(const node of nameMarks)node.textContent='';
@@ -4575,7 +4597,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  };
  function openCard(){
   return new Promise((ok,no)=>{
-   const req=indexedDB.open('amarant-audience-card',1);
+   const req=indexedDB.open(cardName,1);
    let expired=false;
    const fail=()=>{expired=true;clearTimeout(timer);no(new Error('card-open'))};
    const timer=setTimeout(fail,12000);
@@ -4654,12 +4676,17 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     canSave=true;loading=false;clearWork.disabled=false;form.dataset.ready='yes';
     for(const work of document.querySelectorAll('.dayContents:not([hidden])'))work.inert=false;
     get('basics').append(get('profileRestore'));
+    if(recoveredCard){
+     clearWork.textContent='Удалить работу только из отдельной карточки';
+     const help=el('p','Загрузите отчёт нужного дня. После восстановления портал будет открывать эту карточку в этом браузере. Исходные данные останутся отдельно.');
+     help.id='copyInstructions';help.hidden=copyActive();get('day-1').querySelector('h2').after(help)
+    }
     requestAnimationFrame(()=>{growTasks();verbCells.growAll()});
     state.textContent='Личная карточка в этом браузере';
     announce('ok',get('resume').hidden&&!participantName()?'Автосохранение включено в этом браузере':'✓ Сохранено в этом браузере · Карточка загружена');
     if(hasStoredDrafts()){reflect();scheduleFlush()}
     try{navigator.storage?.persist?.().catch(()=>{})}catch{}
-    try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=sync}catch{}
+    try{bus=new BroadcastChannel(cardName);bus.onmessage=sync}catch{}
     window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
     db.onversionchange=()=>{db.close();canSave=false;announce('error','Хранилище закрыто. Изменения не сохраняются.')};
     return
@@ -4668,10 +4695,10 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     if(!attempt)wait('Пробуем открыть карточку ещё раз…')
    }finally{clearTimeout(slow)}
   }
-  loading=false;retry.hidden=false;
+  loading=false;retry.hidden=false;switchCard.hidden=false;
   state.textContent='Карточка не открылась';
   announce('error','Не удалось прочитать карточку. Не очищайте данные браузера. Повторите загрузку.')
-  get('day-1').querySelector('h2').after(get('profileRestore'));
+  if(!recoveredCard)get('day-1').querySelector('h2').after(get('profileRestore'));
  }
  retry.onclick=loadCard;
  loadCard()
