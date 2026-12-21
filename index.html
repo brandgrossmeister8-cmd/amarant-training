@@ -3960,12 +3960,13 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   }catch{notice.textContent='Не удалось удалить работу.'}
   finally{accept.disabled=false;get('training').inert=false}
  };
- get('training').inert=true;
  (async()=>{
   try{
    db=await new Promise((ok,no)=>{
+    let settled=false;const done=(fn,v)=>{if(!settled){settled=true;clearTimeout(tm);fn(v)}};
+    const tm=setTimeout(()=>done(no,new Error('idb-timeout')),2000);
     const req=indexedDB.open('amarant-audience-card',1);req.onupgradeneeded=()=>req.result.createObjectStore('card');
-    req.onsuccess=()=>ok(req.result);req.onerror=no;req.onblocked=no
+    req.onsuccess=()=>done(ok,req.result);req.onerror=e=>done(no,e);req.onblocked=e=>done(no,e)
    });
    await restore();restoreDayNotes();restoreTasks();drawTasks();canSave=true;for(let i=1;i<=4;i++){memoMark('memo'+i);dayNoteMark('dayNote'+i)}state.textContent='Личная карточка в этом браузере';
    try{navigator.storage?.persist?.()}catch{}
@@ -4068,7 +4069,7 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 history.scrollRestoration='manual';
 window.addEventListener('hashchange',navigateReport);navigateReport();
 window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash){history.replaceState(null,'',location.pathname+location.search);navigateReport()}});
-document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank')return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname===location.pathname&&!u.hash&&location.hash){e.preventDefault();history.pushState(null,'',u.pathname+u.search);navigateReport();window.scrollTo(0,0)}},true);
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank')return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname===location.pathname){if(!u.hash&&location.hash){e.preventDefault();history.pushState(null,'',u.pathname+u.search);navigateReport();window.scrollTo(0,0)}else if(u.hash&&u.hash===location.hash){e.preventDefault();navigateReport()}}},true);
 window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
  const target=get(location.hash.slice(1));
  if(target?.matches('#allPositions,#allCustomers,.traitsGrid article,#signals'))target.scrollIntoView({block:'start'})
