@@ -1017,6 +1017,14 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .dayDownloads button:hover{box-shadow:0 0 0 3px #b90d5d44}
 .dayDownloads .dayDlStatus{flex-basis:100%;margin:0;font-size:15px;color:#235624}
 .dayDownloads .dayDlStatus:empty{display:none}
+#day1Message[data-state=error]{color:#932047}
+#day1File[hidden]{display:none!important}
+.restoreDialog{max-width:min(92vw,480px);padding:24px;border:1px solid #ccd8ce;border-radius:18px;color:#193f36}
+.restoreDialog::backdrop{background:#142e2a80}
+.restoreDialog h2{font:650 23px/1.2 system-ui;margin:0}
+.restoreDialog button{display:block;width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid #ae0855;color:#970748;background:white;font:600 16px/1.35 system-ui;cursor:pointer}
+.restoreDialog #onlyEmpty{color:white;background:#ae0855}
+.restoreDialog #cancelImport{border:0;color:#36483d}
 
 /* marketing communications video banner, days 2-4 */
 .rulesExtra{margin:18px 0;padding:16px 20px;border:2px solid #2f6b3a;border-left-width:6px;border-radius:14px;background:#f3faf0}
@@ -1511,7 +1519,7 @@ SOFTWARE.
   <section class="workPage" id="day-1" hidden>
     <h2>Целевая аудитория и конкурентные преимущества</h2>
     <div class="participantCard"><label for="participantName1">Имя и фамилия участника</label><input type="text" id="participantName1" class="participantName" maxlength="80" autocomplete="name" placeholder="Например: Айгуль Серикова" aria-describedby="participantHint1"><p class="participantHint" id="participantHint1">Укажи один раз, имя автоматически подставится во все дни и попадёт в скачанный отчёт.</p></div>
-    <div class="dayDownloads" data-day-dl="1"><button type="button" class="dayDl" data-dl="1">Скачать работу 1 дня</button><p class="dayDlStatus" role="status"></p></div>
+    <div class="dayDownloads" data-day-dl="1"><button type="button" class="dayDl" data-dl="1">Скачать работу 1 дня</button><button type="button" class="dayDlAll" id="importDay1">Восстановить из файла</button><input id="day1File" type="file" hidden accept=".html,.htm,text/html"><p id="day1Message" class="dayDlStatus" role="status"></p><p class="dayDlStatus" role="status"></p></div>
     <div class="steps">
       <section id="competition"><h3>Разбор конкурентов</h3>
         <p>Что говорят и показывают конкуренты AMARANT? Какой образ складывается у покупателя?</p>
@@ -3668,7 +3676,18 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   };
   function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld();updateGuideLater()}
   window.addEventListener('resize',()=>tbody.querySelectorAll('textarea').forEach(grow));
-  return {loadRows,key,filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
+  function copyRows(){
+   return list.map((v,i)=>[v,texts[i]||'']).filter(row=>row[1]).concat(extra.filter(r=>r.verb||r.text).map(r=>[r.verb,r.text]))
+  }
+  function encodeRows(rows){
+   const texts=list.map(()=>''),extra=[];
+   for(const [verb,text] of rows){
+    const index=list.indexOf(verb);
+    if(index<0||texts[index])extra.push({verb,text});else texts[index]=text
+   }
+   return JSON.stringify({texts,extra})
+  }
+  return {snapshot:copyRows,encodeRows,loadRows,key,filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
  })();
  verbCells=verbCellsAPI;
 
@@ -4004,6 +4023,255 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(token===nameEdit)for(const node of nameMarks)markStatus(node,ok)
  });
  function participantFileTag(name){return name.replace(/[^\p{L}\p{N} \-]/gu,'').replace(/\s+/g,'_').replace(/_+/g,'_').replace(/^[_\-]+|[_\-]+$/g,'').slice(0,60)}
+ // Only fields belonging to day 1 travel with the recovery copy.
+ const dayOneFields=['hard','soft','sex','verbs','speech','memo1','dayNote1','portraitText'];
+ function dayOneCopy(data,sections){
+  const record={version:1,fields:Object.fromEntries(dayOneFields.map(id=>[id,data[id]])),
+   visual:sections.find(x=>x.topic==='imageTask')?.answer||'',verbs:verbCells.snapshot()};
+  return '<template id="amarant-day1">'+escapeHTML(JSON.stringify(record))+'</template>'
+ }
+ const importButton=get('importDay1'),picker=get('day1File'),importNote=get('day1Message');
+ function inform(kind,message){importNote.dataset.state=kind;importNote.textContent=message}
+ const fieldLabels={hard:'Харды',soft:'Софты',sex:'Выбор портрета',speech:'Речевой портрет',verbs:'Поведенческий портрет',memo1:'Задачник',dayNote1:'Заметки',portraitText:'Текст портрета'};
+ const invalid=()=>{throw new Error('invalid report')};
+ const rowsOf=table=>Array.from(table.rows,row=>Array.from(row.cells,c=>c.textContent.trim()));
+ function linesOf(nodes){
+  const lines=[];
+  for(const node of nodes){
+   if(node.matches('p,pre'))lines.push(node.textContent);
+   if(node.matches('div.tableScroll,table')){
+    const table=node.matches('table')?node:node.querySelector('table');
+    if(!table)continue;
+    const rows=rowsOf(table),kv=rows[0]?.join('|')==='Пункт|Описание';
+    if(kv)rows.shift();
+    for(const row of rows)lines.push(row.join(kv?': ':'\t'))
+   }
+  }
+  return lines.join('\n').trim()
+ }
+ function parseProfile(text,out){
+  const names=new Map([['Харды','hard'],['Софты — черты характера','soft'],['Софты','soft'],['Поведенческий портрет','verbs'],['Речевой портрет','speech'],['Визуальный портрет','visual'],['Готовый портрет аудитории','ready']]);
+  let id;
+  for(const line of text.split(/\r?\n/)){
+   const title=line.trim();
+   if(names.has(title)){id=names.get(title);continue}
+   if(/^Задачник:|^Мои заметки по тренингу/.test(title))break;
+   if(!id)continue;
+   if(id==='hard'&&/^Пол\s*—/.test(title)){
+    const role=Object.keys(variants).find(k=>variants[k]===title.split('—').pop().trim());
+    if(role){out.sex=role;continue}
+   }
+   out[id]=out[id]?out[id]+'\n'+line:line
+  }
+ }
+ function legacyFields(blocks){
+  const out={};
+  parseProfile(linesOf(blocks.get('Портрет покупателя')||[]),out);
+  out.visual=linesOf(blocks.get('Визуальный портрет')||[])||out.visual;
+  out.portraitText=linesOf(blocks.get('Текст портрета')||[]);
+  for(const [title,nodes] of blocks){
+   const table=nodes.find(n=>n.matches('table,.tableScroll'));
+   const rows=table?rowsOf(table.matches('table')?table:table.querySelector('table')).slice(1):[];
+   if(title.startsWith('Мои заметки по тренингу'))out.dayNote1=linesOf(nodes);
+   if(title.startsWith('Задачник')){
+    out.memo1=rows.length?serializeTasks(rows.map(([what='',who='',when=''])=>({what:what.replaceAll('<br>','\n'),who,when:when.replace(/^(\d\d)\.(\d\d)\.(\d{4})$/,'$3-$2-$1')}))):linesOf(nodes)
+   }
+   if(title.startsWith('Поведенческий портрет')&&rows.length){
+    out.rows=rows;
+    // The older report printed these rows both in the profile and in its table.
+    const prefix=rows.map(([k,v])=>k+': '+v).join('\n');
+    if(out.verbs?.startsWith(prefix))out.verbs=out.verbs.slice(prefix.length).trim()
+   }
+  }
+  return out
+ }
+ function decodeData(url,attachment=false){
+  const m=/^data:(image\/(?:png|jpeg|webp)|application\/octet-stream);base64,/i.exec(url||'');
+  if(!m||attachment!==(m[1]==='application/octet-stream'))invalid();
+  const raw=atob(url.slice(m[0].length));
+  if(!raw.length)invalid();
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return new Blob([bytes],{type:m[1]})
+ }
+ async function readReport(file){
+  if(!/\.html?$/i.test(file.name)||!file.size||file.size>180*1024*1024)invalid();
+  // A detached template never becomes part of the page. Only read text and embedded bytes.
+  const template=document.createElement('template');
+  template.innerHTML=await file.text();
+  const doc=template.content,heading=doc.querySelector('h1')?.textContent.trim();
+  if(!doc.querySelector('title')?.textContent.startsWith('AMARANT'))invalid();
+  let out={},nodes=[],person='';
+  if(heading==='Моя работа'){
+   const day=Array.from(doc.querySelectorAll('h2.day')).find(n=>/^День 1\b/.test(n.textContent.trim()));
+   if(!day)invalid();
+   const blocks=new Map();let part;
+   for(let n=day.nextElementSibling;n&&!n.matches('h2.day');n=n.nextElementSibling){
+    if(n.matches('h2')){part=[];blocks.set(n.textContent.trim(),part)}
+    else if(part){part.push(n);nodes.push(n)}
+   }
+   person=(doc.querySelector('.who')?.textContent||'').replace(/^Участник:\s*/,'').trim();
+   const raw=doc.querySelector('template#amarant-day1')?.content.textContent;
+   if(raw){
+    const data=JSON.parse(raw);
+    if(data.version!==1||!data.fields||!Array.isArray(data.verbs))invalid();
+    for(const id of dayOneFields){
+     if(typeof data.fields[id]!=='string')invalid();
+     out[id]=data.fields[id]
+    }
+    out.visual=data.visual;out.rows=data.verbs
+   }else out=legacyFields(blocks)
+  }else if(heading==='Портрет целевой аудитории'){
+   nodes=Array.from(doc.querySelectorAll('section'));
+   parseProfile(doc.querySelector('p')?.textContent||'',out)
+  }else invalid();
+  const entries=new Map(),values={},images=[];
+  for(const id of dayOneFields){
+   const v=out[id];if(typeof v!=='string'||!v.trim())continue;
+   if(id==='sex'&&!Object.hasOwn(variants,v))invalid();
+   values[id]=v.trim()
+  }
+  if(typeof out.visual==='string'&&out.visual.trim())entries.set('result-imageTask',out.visual);
+  if(person&&person!=='не указано')entries.set(participantKey,person.slice(0,80));
+  if(out.rows?.length){
+   if(!out.rows.every(r=>Array.isArray(r)&&r.length===2&&r.every(v=>typeof v==='string')))invalid();
+   entries.set(verbCells.key,verbCells.encodeRows(out.rows))
+  }
+  for(const node of nodes){
+   if(node.matches('a[download]')){
+    const name=node.getAttribute('download');
+    if(!portraitAPI.types.test(name)||/[\\/\x00-\x1f]/.test(name))invalid();
+    const blob=decodeData(node.getAttribute('href'),true);
+    entries.set('audience',{name,bytes:await blob.arrayBuffer()})
+   }
+   for(const fig of node.querySelectorAll('figure')){
+    const img=fig.querySelector('img');if(!img)continue;
+    const blob=decodeData(img.getAttribute('src'));
+    const bitmap=await createImageBitmap(blob);bitmap.close();
+    const label=fig.querySelector('figcaption')?.textContent.trim();
+    let role=label==='Женщина'?'woman':label==='Мужчина'?'man':'';
+    if(label==='Выбранный портрет')role=values.sex==='any'?'one':values.sex;
+    if(/^Вариант/.test(label)&&!images.length&&values.sex!=='any')role=values.sex;
+    images.push({role,blob})
+   }
+  }
+  if(out.ready&&!entries.has('audience'))entries.set('audience',{name:'Портрет.txt',bytes:new TextEncoder().encode(out.ready).buffer});
+  if(!Object.keys(values).length&&!entries.size&&!images.length)invalid();
+  return {entries,values,images}
+ }
+ function chooseImport(conflicts){
+  return new Promise(resolve=>{
+   const dialog=el('dialog'),form=el('form');
+   dialog.className='restoreDialog';form.method='dialog';
+   form.append(el('h2','В карточке уже есть данные'),el('p','Отличаются записи в разделах «'+conflicts.join('», «')+'». Данные дней 2–4 останутся на месте.'));
+   for(const [id,label] of [['onlyEmpty','Заполнить только пустые поля'],['preferFile','Использовать данные из файла'],['cancelImport','Отмена']]){
+    const button=el('button',label);button.id=id;button.value=id;form.append(button)
+   }
+   dialog.append(form);document.body.append(dialog);
+   dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue)};
+   dialog.showModal()
+  })
+ }
+ function planImport(report,dbEntries,mode){
+  const prev=dbEntries.get('form')||{},values={...prev.values},selected={...prev.selection};
+  const conflicts=new Set(),changes=new Map();
+  let changed=false;
+  function take(title,existing,incoming){
+   if(existing===incoming)return false;
+   if(existing){
+    conflicts.add(title);
+    return mode==='preferFile'
+   }
+   return true
+  }
+  for(const [id,value] of Object.entries(report.values)){
+   const old=values[id]??get(id).value;
+   const current=id==='sex'&&old==='any'&&!Object.keys(selected).length?'':old;
+   if(take(fieldLabels[id],current,value)){values[id]=value;changed=true}
+  }
+  const labels=new Map([[participantKey,'Участник'],[verbCells.key,'Таблица глаголов'],['result-imageTask','Визуальный портрет'],['audience','Исходный файл']]);
+  for(const [id,value] of report.entries){
+   let old=dbEntries.get(id);
+   if(id===participantKey)old??=participantName();
+   if(id===verbCells.key&&!old&&verbCells.filled())old=verbCells.encodeRows(verbCells.snapshot());
+   if(take(labels.get(id),old,value))changes.set(id,value)
+  }
+  let free=1;
+  for(const {role,blob} of report.images){
+   if(role){
+    const current=Object.keys(selected).find(k=>selected[k]===role||selected[k]==='one');
+    const key=role==='one'?'peer':'portrait-'+role;
+    if(!take('Фото',current||dbEntries.has(key),blob))continue;
+    if(current)delete selected[current];
+    selected[key]=role;changes.set(key,blob);changed=true
+   }else{
+    while(free<=8&&(dbEntries.has(String(free))||changes.has(String(free))))free++;
+    if(free<=8)changes.set(String(free++),blob);
+    else throw new Error('photo-limit')
+   }
+  }
+  if(changed)changes.set('form',{...prev,values,selection:selected});
+  return {changes,conflicts:[...conflicts]}
+ }
+ async function importDay(report,mode,expected){
+  let result;
+  // Recheck the stored card in the same transaction that will merge the file.
+  await tx('readwrite',store=>{
+   const keys=store.getAllKeys(),all=store.getAll();
+   all.onsuccess=()=>{
+    try{
+     const data=new Map(keys.result.map((key,i)=>[key,all.result[i]]));
+     const stamp=JSON.stringify([...data],(k,v)=>v instanceof Blob?[v.size,v.type]:v instanceof ArrayBuffer?v.byteLength:v);
+     if((expected&&stamp!==expected)||draftKeys().some(id=>readDraft(id)))throw new Error('changed');
+     const {changes,conflicts}=planImport(report,data,mode);
+     if(!mode&&conflicts.length){result={conflicts,stamp};return}
+     result={changes};
+     for(const [key,value] of changes)store.put(value,key)
+    }catch(error){result={error};store.transaction.abort()}
+   }
+  },30000).catch(e=>{throw result?.error||e});
+  return result
+ }
+ importButton.onclick=()=>picker.click();
+ picker.onchange=async()=>{
+  const file=picker.files[0];picker.value='';if(!file)return;
+  if(!canSave||working||outstanding||failures.size||exportBusy||portraitAPI.busy()){
+   inform('error','Сначала дождитесь сохранения текущей работы.');return
+  }
+  const training=get('training');
+  working=true;training.inert=true;stateRevision++;
+  inform('busy','Читаем файл первого дня…');
+  let committed=false,parsed=false;
+  try{
+   const report=await readReport(file);parsed=true;
+   let batch=await importDay(report);
+   if(batch.conflicts){
+    const mode=await chooseImport(batch.conflicts);
+    if(!['onlyEmpty','preferFile'].includes(mode)){inform('cancel','Восстановление отменено.');return}
+    batch=await importDay(report,mode,batch.stamp)
+   }
+   committed=true;
+   const updates=batch.changes;
+   if(updates.has('audience'))portraitAPI.restore(updates.get('audience'));
+   working=false;
+   if(!await restore())throw new Error('refresh');
+   if(updates.has(verbCells.key))try{localStorage.setItem(verbCells.key,updates.get(verbCells.key))}catch{}
+   if(updates.has(participantKey))try{localStorage.setItem(participantKey,updates.get(participantKey))}catch{}
+   if(updates.has('form')){rememberDayNote('dayNote1');rememberTasks()}
+   try{bus?.postMessage('changed')}catch{}
+   reflect();growTasks();verbCells.growAll();
+   inform('done',updates.size?'Данные первого дня восстановлены и сохранены в этом браузере.':'Новых данных нет. Текущая карточка сохранена.')
+  }catch(e){
+   inform('error',committed?'Данные записаны. Обновите страницу, чтобы увидеть их.':
+    !parsed?'Выберите HTML-файл «AMARANT — работа 1 дня» или общий отчёт с данными первого дня. Карточка не изменена.':
+    e.message==='changed'?'Карточка изменилась в другой вкладке. Выберите файл заново.':
+    e.message==='photo-limit'?'Не хватает свободных мест для фотографий. Карточка не изменена.':
+    'Не удалось записать данные. Проверьте свободное место и повторите. Карточка не изменена.')
+  }finally{
+   working=false;training.inert=false;
+   if(syncNeeded)sync()
+  }
+ };
  let exportBusy=false;
  async function exportWork(onlyDay=0,statusEl=notice){
   const notice=statusEl;
@@ -4017,6 +4285,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    topic,title,day,final:topic==='positioning'?data.finalPosition:'',platform:topic==='play'?data.finalPlatform:'',names:topic==='program-names'?[['Название образовательной программы',data.educationName],['Название сервисной программы',data.serviceName],['Название программы лояльности',data.loyaltyName]]:topic==='bonus'?[['Название бонусов',data.rewardName]]:topic==='channels'?[['Номера рентабельных каналов',data.profitableChannels]]:[],answer:field.value,question:input?data[input.id]:'',inputTitle,
    pictures:topicViews.find(view=>view.topic===topic)?.entries()||[]
   }));
+  const recovery=onlyDay===1||!onlyDay?dayOneCopy(data,sections):"";
   try{
    const block=(title,text)=>text?.trim()?'<h2>'+escapeHTML(title)+'</h2>'+answerHTML(text):'';
    const intro=block('Портрет покупателя',profile)+block('Текст портрета',data.portraitText);
@@ -4063,7 +4332,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(!body.length)body.push('<p>'+(onlyDay?'В работе '+onlyDay+' дня пока нет записей.':'В работе пока нет записей.')+'</p>');
    const who=participantFileTag(participantName());
    const fileName=(onlyDay?'AMARANT — работа '+onlyDay+' дня':'AMARANT — отчёт за все 4 дня')+(who?' — '+who:'')+'.html';
-   download(new Blob([html,...body,'</html>'],{type:'text/html;charset=utf-8'}),fileName);
+   download(new Blob([html,...body,recovery,'</html>'],{type:'text/html;charset=utf-8'}),fileName);
    notice.textContent=(onlyDay?'Работа '+onlyDay+' дня сохранена в файле «'+fileName+'».':'Отчёт за все 4 дня сохранён в файле «'+fileName+'».')+' Откройте его в папке «Загрузки». После изменений скачайте файл ещё раз.'
   }catch{notice.textContent='Не удалось создать файл. Скачайте карточку и изображения отдельно.'}
   finally{exportBusy=false}
