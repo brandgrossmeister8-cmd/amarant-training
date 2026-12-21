@@ -3235,6 +3235,9 @@ function audienceWorkshop(){
    if(!text.includes('⟦Позиционирование⟧'))result+=finalNote;
    if(!text.includes('⟦Финальная площадка⟧')&&!text.includes('⟦Позиционная площадка⟧'))result+=finalPlatformNote;
    if(!text.includes('⟦Портрет ЦА⟧'))result+='\n\nПортрет покупателя\n'+p;
+   if(host.closest('.workPage')?.id==='day-3'&&attrs&&!/⟦(?:Атрибуты и их воплощение в бизнесе|Атрибуты, если уже выбраны|Утверждённые атрибуты)⟧/.test(text)){
+    result+='\n\nАтрибуты площадки из второго дня\n'+attrs;
+   }
    if(!text.includes('⟦Уточнения по задаче⟧')&&notes[topic])result+='\n\n'+notes[topic];
    const chosenName={education:['Название образовательной программы','educationName'],service:['Название сервисной программы','serviceName'],loyalty:['Название программы лояльности','loyaltyName']}[topic];
    if(chosenName&&val(chosenName[1]))result+='\n\nВыбранное '+chosenName[0].toLowerCase()+' — '+val(chosenName[1])+'. Используй его, не предлагай новое название.';
