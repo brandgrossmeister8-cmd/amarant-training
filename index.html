@@ -1045,6 +1045,9 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .verbCellsActions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .verbCellsActions button{padding:9px 14px;border:1px solid #bd075d;border-radius:10px;background:#fff;color:#970748;font:650 15px/1.3 inherit;cursor:pointer}
 .verbCellsActions .verbCellsStatus{font-size:14px;color:#235624}
+.verbCellsActions .verbCellsStatus.verbWarn{color:#8a0a45;font-weight:650}
+.verbCellsActions #verbExportBtn{background:#bd075d;color:#fff}
+@media(max-width:560px){.verbCellsActions button{flex:1 1 100%}}
 .verbOldLabel{margin-top:14px}
 @media(max-width:560px){
 .verbCellsTable,.verbCellsTable tbody{display:block}
@@ -3519,7 +3522,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const texts=Array.isArray(saved.texts)?saved.texts:[];
   let extra=Array.isArray(saved.extra)?saved.extra.filter(x=>x&&typeof x==='object').map(x=>({verb:String(x.verb||''),text:String(x.text||'')})):[];
   const box=el('div');box.className='verbCells';box.id='verbCellsBox';
-  const lead=el('p','Расшифруйте каждый глагол в своей ячейке. Всё сохраняется автоматически.');lead.className='verbCellsLead';
+  const lead=el('p','Заполнять все глаголы не обязательно: расшифруйте только те, которые подходят, остальные можно оставить пустыми. Всё сохраняется автоматически.');lead.className='verbCellsLead';
   const scroll=el('div');scroll.className='verbCellsScroll';
   const table=el('table');table.className='verbCellsTable';
   table.innerHTML='<thead><tr><th scope="col">Глагол</th><th scope="col">Расшифровка</th></tr></thead>';
@@ -3527,7 +3530,9 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const actions=el('div');actions.className='verbCellsActions';
   const add=el('button','+ Добавить глагол');add.type='button';add.id='verbAdd';
   const status=el('span');status.className='verbCellsStatus';status.setAttribute('role','status');
-  actions.append(add,status);
+  const exportBtn=el('button','Выгрузить таблицу глаголов');exportBtn.type='button';exportBtn.id='verbExportBtn';
+  const copyBtn=el('button','Скопировать заполненные');copyBtn.type='button';copyBtn.id='verbCopyBtn';
+  actions.append(add,exportBtn,copyBtn,status);
   box.append(lead,scroll,actions);
   label.before(box);
   label.classList.add('verbOldLabel');
@@ -3569,16 +3574,48 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   verbsField.addEventListener('input',syncOld);
   render();syncOld();
   const filled=()=>list.some((v,i)=>(texts[i]||'').trim())||extra.some(r=>r.verb.trim()||r.text.trim());
+  function filledRows(){
+   const rows=list.map((v,i)=>[v,(texts[i]||'').trim()]).filter(([,t])=>t);
+   for(const r of extra)if(r.text.trim())rows.push([r.verb.trim()||'Свой глагол',r.text.trim()]);
+   return rows
+  }
+  function tableHTML(rows){return '<div class="tableScroll"><table class="verbExport"><tr><th>Глагол</th><th>Расшифровка</th></tr>'+rows.map(([v,t])=>'<tr><td><b>'+escapeHTML(v)+'</b></td><td style="white-space:pre-wrap">'+escapeHTML(t)+'</td></tr>').join('')+'</table></div>'}
   function exportHTML(){
-   const rows=list.map((v,i)=>[v,(texts[i]||'').trim()]);
-   for(const r of extra)if(r.verb.trim()||r.text.trim())rows.push([r.verb.trim()||'Свой глагол',r.text.trim()]);
-   if(!rows.some(([,t])=>t))return '';
-   return '<h2>Поведенческий портрет: расшифровка глаголов</h2><div class="tableScroll"><table class="verbExport"><tr><th>Глагол</th><th>Расшифровка</th></tr>'+rows.map(([v,t])=>'<tr><td><b>'+escapeHTML(v)+'</b></td><td style="white-space:pre-wrap">'+(t?escapeHTML(t):'')+'</td></tr>').join('')+'</table></div>'
+   const rows=filledRows();
+   if(!rows.length)return '';
+   return '<h2>Поведенческий портрет: расшифровка глаголов</h2>'+tableHTML(rows)
   }
   function plainText(){
    const rows=list.map((v,i)=>[v,(texts[i]||'').trim()]).concat(extra.filter(r=>r.verb.trim()||r.text.trim()).map(r=>[r.verb.trim()||'Свой глагол',r.text.trim()]));
    return rows.filter(([,t])=>t).map(([v,t])=>v+': '+t).join('\n')
   }
+  const oldText=()=>verbsField.value.trim();
+  exportBtn.onclick=()=>{
+   const rows=filledRows(),old=oldText();
+   if(!rows.length&&!old){status.textContent='Пока не заполнено ни одного глагола. Введите хотя бы одну расшифровку.';status.classList.add('verbWarn');return}
+   status.classList.remove('verbWarn');
+   const who=participantName(),tag=participantFileTag(who);
+   const style="body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b{color:#ae0855}.who{margin:4px 0 18px;font-size:20px}.verbExport td:first-child{white-space:nowrap;width:30%}";
+   const html='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMARANT · Поведенческий портрет</title><style>'+style+'</style><b>AMARANT</b><h1>Поведенческий портрет: расшифровка глаголов</h1><p class="who"><b>Участник:</b> '+escapeHTML(who||'не указано')+'</p>'+(rows.length?tableHTML(rows):'')+(old?'<h2>Прежняя запись поведенческого портрета</h2><p>'+escapeHTML(old)+'</p>':'')+'</html>';
+   const fileName='AMARANT - глагольный портрет'+(tag?' - '+tag:'')+'.html';
+   download(new Blob([html],{type:'text/html;charset=utf-8'}),fileName);
+   status.textContent='Таблица глаголов сохранена в файле «'+fileName+'». Откройте его в папке «Загрузки».'
+  };
+  copyBtn.onclick=async()=>{
+   const rows=filledRows();
+   if(!rows.length){status.textContent='Пока не заполнено ни одного глагола. Введите хотя бы одну расшифровку.';status.classList.add('verbWarn');return}
+   status.classList.remove('verbWarn');
+   const text=rows.map(([v,t])=>v+': '+t).join('\n');
+   let ok=false;
+   try{await navigator.clipboard.writeText(text);ok=true}catch{}
+   if(!ok){
+    const a=el('textarea');a.value=text;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.append(a);
+    try{a.focus({preventScroll:true});a.select();ok=document.execCommand('copy')}catch{}
+    a.remove()
+   }
+   status.textContent=ok?'Скопировано':'Не удалось скопировать. Выгрузите таблицу глаголов файлом.'
+  };
   function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld()}
   window.addEventListener('resize',()=>tbody.querySelectorAll('textarea').forEach(grow));
   return {filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
