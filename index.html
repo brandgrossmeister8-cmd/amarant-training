@@ -500,6 +500,16 @@ main>#accessNote details[open]>div{max-width:82ch}
 #backupStatus:empty{display:none}
 #storageWarn{margin:12px 0;padding:12px 14px;border-radius:10px;background:#fff4e8;border:1px solid #e2c39a;color:#6a3d12;font-size:15px;line-height:1.45}
 #storageWarn[hidden]{display:none!important}
+#cardSignal{position:sticky;top:0;z-index:80;order:-10;display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 12px;margin:0 0 12px;background:#fff2d9;color:#663900;border:1px solid #d6b780;border-radius:10px;font:600 15px/1.35 system-ui;text-align:center}
+#cardSignal[data-kind=ok]{background:#e2f3e6;border-color:#95bc9c;color:#144729}
+#cardSignal[data-kind=error]{background:#fff0f2;color:#851736;border-color:#ce8297}
+#cardSignal button{padding:6px 12px;background:white;color:inherit;border:1px solid currentColor;border-radius:8px;cursor:pointer}
+#cardSignal button[hidden],body.firstDayLocked #cardSignal,#training.showPluginGuide #cardSignal,#training .dayContents[inert]{display:none!important}
+#training :is(input,textarea,select,section,details){scroll-margin-top:76px}
+#training .saveMark{display:block;font:600 14px/1.35 system-ui;color:#22603a;letter-spacing:normal;text-transform:none;margin:4px 0;grid-column:1/-1}
+#training .saveMark:empty{display:none}
+#training .saveMark.notSaved{color:#951938}
+@media(max-width:550px){#cardSignal{font-size:13px;padding:7px}}
 .dropAsk{width:100%}
 #removeWork{border:none;background:none;min-height:0;padding:0;text-decoration:underline;font-size:13px;color:#475f47;font-weight:450}
 #portraitReady{border:0;padding:0;background:none;gap:10px 20px;margin:12px 0 24px}
@@ -2400,7 +2410,7 @@ const workshopLocks=(()=>{
     workshopLocks.openFirstDay(data.firstDay);
     page.removeAttribute('data-closed');document.body.classList.remove('firstDayLocked');link.classList.remove('dayLocked');
     link.firstElementChild.replaceWith(old);link.querySelector('small').textContent='День '+n;
-    work.hidden=false;work.inert=false;input.value='';gate.remove();
+    work.hidden=false;work.inert=get('profile').dataset.ready!=='yes';input.value='';gate.remove();
     if(visit)navigateReport();
     return
    }
@@ -2427,7 +2437,7 @@ const workshopLocks=(()=>{
    }
    page.removeAttribute('data-closed');link.classList.remove('dayLocked');
    link.firstElementChild.replaceWith(old);link.querySelector('small').textContent='День '+n;
-   work.hidden=false;work.inert=false;input.value='';gate.remove();
+   work.hidden=false;work.inert=get('profile').dataset.ready!=='yes';input.value='';gate.remove();
    if(visit){navigateReport();if(location.hash==='#day-'+n){h.tabIndex=-1;h.focus({preventScroll:true});h.scrollIntoView({block:'start'})}}
   }
   async function submit(event){
@@ -2572,9 +2582,7 @@ function showStorageWarn(text){
  }
  box.hidden=!text;box.textContent=text||''
 }
-function probeLocalStore(){
- try{localStorage.setItem('amarant.probe','1');localStorage.removeItem('amarant.probe');return true}catch{return false}
-}
+
 function initPortrait(){
  const box=get('portraitReady'), input=get('audienceFile'),name=get('portraitName'),hint=get('portraitHint'),
   link=get('downloadPortrait'),copy=get('copyPortrait'),remove=get('removePortrait'),msg=get('portraitStatus'),
@@ -2662,21 +2670,11 @@ function initPortrait(){
  remove.onclick=()=>{closeEditor();confirm.hidden=false;get('confirmDelete').focus()};
  get('confirmDelete').onclick=()=>change(null);
  get('cancelDelete').onclick=()=>{confirm.hidden=true;remove.focus()};
- (async()=>{
-  try{
-   db=await new Promise((resolve,reject)=>{
-    const req=indexedDB.open('amarant-audience-card',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('card');
-    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject()
-   });
-   db.onversionchange=()=>{db.close();sessionOnly()};
-   try{navigator.storage?.persist?.()}catch{}
-   try{channel=new BroadcastChannel('amarant-workshop-profile');channel.onmessage=refresh}catch{}
-   await refresh();
-   window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
-  }catch{sessionOnly();show(null)}
-  finally{if(!probeLocalStore())sessionOnly();busy(false)}
- })()
+ portraitAPI.connect=(connection,item)=>{
+  db=connection;seq++;show(item);busy(false);
+  try{channel=new BroadcastChannel('amarant-workshop-profile');channel.onmessage=refresh}catch{}
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+ };
 }
 initPortrait();
 function initTaskInputs(){
@@ -2995,7 +2993,8 @@ const pluginGuide=(()=>{
 })();
 function audienceWorkshop(){
  let outstanding=0,stateRevision=0;
- window.addEventListener('beforeunload',event=>{if(working||outstanding>0||(!canSave&&!get('resume').hidden)){event.preventDefault();event.returnValue=true}});
+ const failures=new Set();
+ window.addEventListener('beforeunload',event=>{if(working||outstanding>0||failures.size||(!canSave&&form.dataset.ready==='yes'&&!get('resume').hidden)){event.preventDefault();event.returnValue=true}});
  const form=get('profile'),state=get('saveState'),gallery=get('myGallery');
  const fields=['hard','soft','sex','verbs','speech'],variants={man:'мужчина',woman:'женщина',any:'мужчина и женщина'};
  const val=k=>k==='verbs'?[verbCells?.plainText(),get('verbs').value.trim()].filter(Boolean).join('\n'):get(k).value.trim(),any=()=>val('sex')==='any',gender=()=>variants[val('sex')];
@@ -3003,6 +3002,31 @@ function audienceWorkshop(){
  const prompts=[],photos=new Map(),urls=new Map(),visuals=new Map(),topicViews=[];
  let db,bus,selection={},canSave=false,working=false;
  get('portraitReady').hidden=true;
+ const signal=el('div'),summary=el('span'),retry=el('button','Повторить загрузку');
+ signal.id='cardSignal';summary.setAttribute('role','status');retry.id='retryCard';retry.type='button';retry.hidden=true;
+ signal.append(summary,retry);get('training').prepend(signal);
+ const savedTextLabel='Сохранено в этом браузере';
+ function announce(kind,message){
+  signal.dataset.kind=kind;summary.textContent=message;
+  get('saveLabel').textContent=message
+ }
+ function reflect(){
+  if(failures.size){announce('error','Есть несохранённые изменения. Не закрывайте страницу.');return}
+  if(outstanding||working){announce('busy','Сохраняем…');return}
+  if(!canSave)return;
+  if(syncNeeded)sync();
+  const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  announce('ok','✓ Все изменения сохранены в этом браузере · '+time)
+ }
+ function badge(field){
+  const node=el('span');node.className='resultStatus saveMark';node.setAttribute('role','status');
+  node.id=field.id+'Save';field.after(node);return node
+ }
+ function markStatus(node,ok){
+  node.classList.toggle('notSaved',!ok);
+  node.textContent=ok?'✓ '+savedTextLabel:'Не сохранено. Не закрывайте страницу.'
+ }
+
  function error(s){get('cardMsg').hidden=!s;get('cardMsg').textContent=s}
  function plain(){
   return [['Харды',hards()],['Софты — черты характера',val('soft')],['Готовый портрет аудитории',readyText()],['Поведенческий портрет',val('verbs')],['Речевой портрет',val('speech')]].filter(pair=>pair[1]).map(([k,v])=>k+'\n'+v).join('\n\n');
@@ -3497,8 +3521,8 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   const links=()=>Array.from(host.querySelectorAll('.forTopic a'),a=>get(a.hash.slice(1)));
   function mark(saved){
    const filled=!!field.value.trim();
-   status.textContent=!saved&&filled?'Не сохранено. Скачайте всю работу.':filled?'Сохранено в этом браузере':'';
-   status.classList.toggle('notSaved',!saved&&filled);
+   markStatus(status,saved);
+   if(saved&&!filled)status.textContent='';
    links().forEach(link=>link.classList.toggle('hasResult',filled));
   }
   let revision=0;
@@ -3538,13 +3562,33 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   label.before(box);
   label.classList.add('verbOldLabel');
   const grow=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight)+2)+'px'};
-  function save(){try{localStorage.setItem(key,JSON.stringify({texts:list.map((v,i)=>texts[i]||''),extra}))}catch{}status.textContent='Сохранено в этом браузере'}
+  let edit=0;
+  async function save(){
+   const value=JSON.stringify({texts:list.map((v,i)=>texts[i]||''),extra}),token=++edit;
+   try{localStorage.setItem(key,value)}catch{}
+   status.textContent='Сохраняем…';
+   const ok=await storeState({result:{id:key,value}});
+   if(token!==edit)return;
+   markStatus(status,ok);
+   for(const row of tbody.rows){
+    let note=row.querySelector('.saveMark');
+    if(!note){note=el('span');note.className='saveMark';row.lastElementChild.append(note)}
+    if([...row.querySelectorAll('textarea,input')].some(f=>f.value))markStatus(note,ok);else note.textContent=''
+   }
+  }
+  function loadRows(value){
+   if(!value)return;
+   const data=JSON.parse(value);
+   if(!Array.isArray(data?.texts)||!Array.isArray(data.extra))return;
+   if(JSON.stringify({texts,extra})===value)return;
+   texts.splice(0,texts.length,...data.texts);extra=data.extra;render()
+  }
   function area(value,name,oninput){
    const t=el('textarea');t.rows=2;t.value=value||'';t.placeholder='Как это проявляется в жизни и покупках...';t.setAttribute('aria-label','Расшифровка: '+name);t.autocomplete='off';
    t.addEventListener('input',()=>{oninput(t.value);grow(t);save();updateGuideLater()});
    return t
   }
-  function updateGuideLater(){try{verbsField.dispatchEvent(new Event('input',{bubbles:true}))}catch{}}
+  function updateGuideLater(){update()}
   function render(){
    tbody.replaceChildren();
    list.forEach((verb,i)=>{
@@ -3564,6 +3608,11 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     const td2=el('td');td2.append(area(row.text,row.verb||'свой глагол',v=>{row.text=v}));
     tr.append(td1,td2);tbody.append(tr)
    });
+   for(const row of tbody.rows){
+    if([...row.querySelectorAll('textarea,input')].some(f=>f.value)){
+     const note=el('span');note.className='saveMark';row.lastElementChild.append(note);markStatus(note,!failures.has(key))
+    }
+   }
    requestAnimationFrame(()=>tbody.querySelectorAll('textarea').forEach(grow))
   }
   add.onclick=()=>{extra.push({verb:'',text:''});save();render();const ins=tbody.querySelectorAll('.verbExtra input');ins[ins.length-1]?.focus()};
@@ -3619,7 +3668,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   };
   function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld();updateGuideLater()}
   window.addEventListener('resize',()=>tbody.querySelectorAll('textarea').forEach(grow));
-  return {filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
+  return {loadRows,key,filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
  })();
  verbCells=verbCellsAPI;
 
@@ -3636,11 +3685,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   function rememberDayNote(id){
    try{const saved=JSON.parse(localStorage.getItem(dayNoteKey)||'{}');saved[id]=get(id).value;localStorage.setItem(dayNoteKey,JSON.stringify(saved))}catch{}
   }
-  function dayNoteMark(id){
-   const status=get('dayNoteState'+id.slice(-1));
-   status.textContent=!val(id)?'':canSave?'Сохранено в этом браузере':probeLocalStore()?'Сохранено в этом браузере':'Скачайте работу перед выходом';
-   status.classList.toggle('notSaved',!canSave&&!probeLocalStore())
-  }
+  function dayNoteMark(id){markLoaded(id)}
   function restoreDayNotes(){
    let saved={};try{saved=JSON.parse(localStorage.getItem(dayNoteKey)||'{}')}catch{}
    for(let i=1;i<=4;i++){const id='dayNote'+i,field=get(id);if(!field.value&&typeof saved[id]==='string'&&saved[id])field.value=saved[id]}
@@ -3648,57 +3693,119 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   function dayNotesText(){
    return [1,2,3,4].map(i=>{const v=val('dayNote'+i);return v?'Мои заметки по тренингу — День '+i+'\n'+v:''}).filter(Boolean).join('\n\n')
   }
-  function memoMark(id){
-  const status=get('memoState'+id.slice(-1));
-  status.textContent=!val(id)?'':canSave?'Сохранено в этом браузере':'Скачайте работу перед выходом';
-  status.classList.toggle('notSaved',!canSave)
+ function memoMark(id){markLoaded(id)}
+ const fieldMarks={},versions={};
+ for(const id of allFields){
+  if(id==='series')continue;
+  const node=id.startsWith('memo')?get('memoState'+id.slice(-1)):id.startsWith('dayNote')?get('dayNoteState'+id.slice(-1)):badge(get(id));
+  fieldMarks[id]=node;versions[id]=0;
  }
- for(const id of allFields.slice(fields.length))get(id).addEventListener('input',async()=>{
+ const photoModeMark=badge(get('photoMode'));
+ function markLoaded(id){
+  if(!fieldMarks[id])return;
+  const filled=get(id).value.trim()&&!(id==='sex'&&get(id).value==='any');
+  if(filled)markStatus(fieldMarks[id],true);else fieldMarks[id].textContent='';
+  if(id==='sex')photoModeMark.textContent=fieldMarks[id].textContent
+ }
+ async function saveField(id,delta={}){
+  const version=++versions[id],node=fieldMarks[id];
+  if(node)node.textContent='Сохраняем…';
+  if(id==='sex')photoModeMark.textContent='Сохраняем…';
+  const ok=await storeState({...delta,field:id});
+  if(versions[id]!==version||!node)return;
+  markStatus(node,ok);if(id==='sex')markStatus(photoModeMark,ok)
+ }
+ for(const id of allFields.slice(fields.length))get(id).addEventListener('input',()=>{
   refreshResume();
-  const note=id.startsWith('memo');
-  if(note){get('memoState'+id.slice(-1)).textContent='Сохраняем…';rememberTasks()}
-  const dayNote=id.startsWith('dayNote');
-  if(dayNote){get('dayNoteState'+id.slice(-1)).textContent='Сохраняем…';rememberDayNote(id)}
-  await storeState({field:id});
-  if(note&&outstanding===0)memoMark(id);
-  if(dayNote&&outstanding===0)dayNoteMark(id)
+  if(id.startsWith('memo'))rememberTasks();
+  if(id.startsWith('dayNote'))rememberDayNote(id);
+  saveField(id)
  });
- function tx(mode,act){
+ function tx(mode,act,timeout=12000){
   return new Promise((ok,no)=>{
-   const tr=db.transaction('card',mode),result=act(tr.objectStore('card'));
-   tr.oncomplete=()=>ok(result?.result);tr.onabort=tr.onerror=()=>no(tr.error)
+   const tr=db.transaction('card',mode);
+   const timer=setTimeout(()=>{
+    try{tr.abort()}catch{}
+    no(new Error('card-transaction-timeout'))
+   },timeout);
+   let result;
+   tr.oncomplete=()=>{clearTimeout(timer);ok(result?.result)};
+   tr.onabort=()=>{clearTimeout(timer);no(tr.error||new Error('card-aborted'))};
+   try{result=act(tr.objectStore('card'))}catch(err){clearTimeout(timer);try{tr.abort()}catch{}no(err)}
   })
  }
- function offline(){
-  canSave=false;get('saveLabel').textContent='Автосохранение недоступно. Скачайте всю работу перед выходом.';state.textContent='Работа без сохранения. Скачайте результат до закрытия страницы.';
-  showStorageWarn('Сохранение в этом браузере недоступно. Так бывает в режиме инкогнито или если браузер запретил хранение данных. Скачайте всю работу перед закрытием страницы.')
+ const draftPrefix='amarant.pending.v1.';
+ const pending=new Map();
+ function draftKeys(){return [...allFields,...results.map(r=>r.field.id),participantKey,verbCells.key]}
+ function readDraft(id){try{return localStorage.getItem(draftPrefix+id)}catch{return null}}
+ function forgetDraft(id,raw){
+  try{if(raw&&readDraft(id)===raw)localStorage.removeItem(draftPrefix+id)}catch{}
+ }
+ function writeDelta(s,change){
+  const {id,value,selected,blobs}=change;
+  if(id&&!allFields.includes(id)){
+   if(value||id===participantKey)s.put(value,id);else s.delete(id);
+   return
+  }
+  if(id||selected){
+   const request=s.get('form');
+   request.onsuccess=()=>{
+    const previous=request.result||{},values={...previous.values};
+    if(id)values[id]=value;
+    s.put({...previous,values,selection:selected||previous.selection||{}},'form')
+   }
+  }
+  for(const [key,blob] of blobs||[]){if(blob)s.put(blob,key);else s.delete(key)}
  }
  async function storeState(delta={}){
+  if(!canSave){failures.add('connection');reflect();return false}
   stateRevision++;
-  if(!canSave)return false;
-  state.textContent=get('saveLabel').textContent='Сохраняем…';
-  const values=delta.field?{[delta.field]:get(delta.field).value}:null, selected=delta.selection?{...selection}:null;outstanding++;
+  const id=delta.field||delta.result?.id,value=delta.field?get(id).value:delta.result?.value;
+  const selected=delta.selection?{...selection}:null;
+  const blobs=(delta.photos||[]).map(k=>[k,photos.get(k)||visuals.get(k)]);
+  const key=id||blobs[0]?.[0]||'selection';
+  const change={id,value,selected,blobs};
+  let raw;
+  // Keep a text draft until this exact revision commits, including across reloads.
+  const previousDraft=id?readDraft(id):null;
+  if(id){
+   try{
+    raw=JSON.stringify({value,token:crypto.randomUUID(),selected});
+    localStorage.setItem(draftPrefix+id,raw)
+   }catch{raw=null}
+  }
+  pending.set(key,change);outstanding++;state.textContent='Сохраняем…';reflect();
   try{
-   await tx('readwrite',s=>{
-    if(delta.result){
-     const {id,value}=delta.result;
-     if(value)s.put(value,id);else s.delete(id);
-     return
+   for(let attempt=0;attempt<3;attempt++){
+    if(pending.get(key)!==change)return false;
+    // A retry must not undo a later edit made in another tab.
+    if(attempt&&raw&&readDraft(id)!==raw){
+     pending.delete(key);failures.delete(key);syncNeeded=true;return false
     }
-    if(values||selected){
-     const request=s.get('form');
-     request.onsuccess=()=>{const previous=request.result||{};s.put({values:{...(previous.values||{}),...(values||{})},selection:selected||previous.selection||{}},'form')}
+    try{
+     await tx('readwrite',s=>writeDelta(s,change));
+     forgetDraft(id,raw||previousDraft);
+     if(pending.get(key)===change){pending.delete(key);failures.delete(key)}
+     try{bus?.postMessage('changed')}catch{}
+     return true
+    }catch(err){
+     if(attempt===2)throw err;
+     await new Promise(resolve=>setTimeout(resolve,attempt?800:200))
     }
-    for(const id of delta.photos||[]){const blob=photos.get(id)||visuals.get(id);if(blob)s.put(blob,id);else s.delete(id)}
-   });
-   if(outstanding===1&&canSave){get('saveLabel').textContent='Автосохранение только в этом браузере';state.textContent='Сохранено в этом браузере'}
-   bus?.postMessage('changed');return true
+   }
   }catch(err){
-   if(isQuotaError(err)){canSave=false;const message=storageProblem(err);error(message);showStorageWarn(message);state.textContent=get('saveLabel').textContent='Не сохранено: в браузере не хватило места'}
-   else{offline();error('Не удалось сохранить изменения. Скачайте всю работу перед выходом.')}
+   if(pending.get(key)===change){
+    failures.add(key);
+    state.textContent=isQuotaError(err)?'Недостаточно места. Не закрывайте страницу.':'Запись не завершена. Не закрывайте страницу.'
+   }
    return false
-  }finally{outstanding--;if(!outstanding)for(let i=1;i<=4;i++)memoMark('memo'+i)}
+  }finally{
+   outstanding--;
+   if(!outstanding&&!failures.size)state.textContent=savedTextLabel;
+   reflect()
+  }
  }
+
  function caption(role){return role==='man'?'Мужчина':role==='woman'?'Женщина':'Выбранный портрет'}
  function resetURLs(){for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()}
  function thumb(id){
@@ -3728,7 +3835,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      const ask=el('div');ask.className='portraitConfirm dropAsk';
      ask.append(el('span','Убрать эту фотографию из карточки?'));
      const yes=el('button','Да, убрать'),no=el('button','Отмена');yes.type=no.type='button';
-     yes.onclick=()=>{delete selection[id];paint();storeState({selection:true})};
+     yes.onclick=async()=>{delete selection[id];paint();const ok=await storeState({selection:true});markStatus(get('picMessage'),ok)};
      no.onclick=()=>{ask.remove();del.focus()};
      ask.append(yes,no);tile.append(ask);yes.focus()
     };
@@ -3783,7 +3890,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
      yes.onclick=async()=>{
       if(working)return;
       visuals.delete(key);URL.revokeObjectURL(urls.get(key));urls.delete(key);
-      status.textContent='';render();refreshResume();await storeState({photos:[key]})
+      status.textContent='Сохраняем…';render();refreshResume();markStatus(status,await storeState({photos:[key]}))
      };
      no.onclick=()=>{ask.remove();del.focus()};
      ask.append(yes,no);tile.append(ask);yes.focus()
@@ -3796,14 +3903,13 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(working){status.textContent='Дождитесь загрузки предыдущих изображений.';return}
    const free=keys.filter(k=>!visuals.has(k));
    if(files.length>free.length){status.textContent='Свободных мест — '+free.length+'. Выберите меньше картинок.';return}
-   working=true;input.disabled=true;status.textContent='Проверяем картинки…';
+   working=true;reflect();input.disabled=true;status.textContent='Проверяем картинки…';
    try{
     const pending=await checkedImages(files),added=free.slice(0,pending.length);
     added.forEach((key,i)=>visuals.set(key,pending[i]));
-    await storeState({photos:added});
-    status.textContent=canSave?'Картинки добавлены.':'Скачайте всю работу перед выходом. Браузер не сохранил картинки.'
+    markStatus(status,await storeState({photos:added}))
    }catch(err){status.textContent=err?.user||imageReadError(files[0])}
-   finally{working=false;render();refreshResume()}
+   finally{working=false;render();refreshResume();reflect()}
   };
   return {topic,title,entries,render,status,keys}
  }
@@ -3812,41 +3918,27 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  async function addPortrait(input,role){
   const files=Array.from(input.files);input.value='';if(!files.length)return;
   const msg=get('picMessage');if(working){msg.textContent='Дождитесь загрузки предыдущих изображений.';return}msg.textContent='Проверяем изображения…';
-  working=true;input.disabled=true;
+  working=true;reflect();input.disabled=true;
   try{
    const [blob]=await checkedImages(files.slice(0,1)),id='portrait-'+role;
    for(const [key,value] of Object.entries(selection))if(value===role||value==='one')delete selection[key];
    if(urls.has(id))URL.revokeObjectURL(urls.get(id));urls.delete(id);
    photos.set(id,blob);selection[id]=role;
-   await storeState({photos:[id],selection:true});
-   msg.textContent=canSave?'Фотография добавлена.':'Фотография добавлена, но браузер её не сохранил. Скачайте всю работу перед выходом.'
+   markStatus(msg,await storeState({photos:[id],selection:true}))
   }catch(err){msg.textContent=err?.user||imageReadError(files[0])}
-  finally{working=false;paint()}
+  finally{working=false;paint();reflect()}
  }
  function changeSex(previous){
   for(const [key,role] of Object.entries(selection)){
    const actual=role==='one'&&previous!=='any'?previous:role;
    selection[key]=actual
   }
-  paint();storeState({field:'sex',selection:true})
+  paint();saveField('sex',{selection:true})
  }
  get('photoMode').onchange=()=>{const previous=val('sex');get('sex').value=get('photoMode').value;changeSex(previous)};
- const profileStatus={},profileRevision={hard:0,soft:0};
- for(const id of ['hard','soft']){
-  const status=el('span');status.className='resultStatus';status.setAttribute('role','status');
-  get(id).after(status);profileStatus[id]=status
- }
- function markProfile(id,saved){
-  const status=profileStatus[id];
-  status.textContent=saved?(get(id).value.trim()?'Сохранено в этом браузере':''):'Не сохранено. Скачайте работу перед выходом.';
-  status.classList.toggle('notSaved',!saved)
- }
- for(const id of fields)get(id).addEventListener('input',async()=>{
+ for(const id of fields)get(id).addEventListener('input',()=>{
   if(id==='sex'){changeSex(get('photoMode').value);return}
-  const revision=id in profileRevision?++profileRevision[id]:0;
-  if(profileStatus[id])profileStatus[id].textContent='Сохраняем…';
-  update();const saved=await storeState({field:id});
-  if(profileStatus[id]&&profileRevision[id]===revision)markProfile(id,saved)
+  saveField(id);update()
  });
  get('series').onchange=update;
  function clearForm(){
@@ -3859,7 +3951,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  clearWork.id='removeWork';get('training').append(clearWork);
 
  function refreshResume(){
-  const hasCard=!any()||photos.size||fields.some(k=>k!=='sex'&&val(k));
+  const hasCard=verbCells?.filled()||!any()||photos.size||fields.some(k=>k!=='sex'&&val(k));
   const filledResult=results.find(r=>r.field.value.trim());
   get('resume').hidden=!(filledResult||visuals.size||hasCard||portraitAPI.current()||allFields.some(k=>!['series','sex'].includes(k)&&val(k)));
   clearWork.hidden=get('resume').hidden;get('resume').href=hasCard?get('startJourney').href:filledResult?'#'+filledResult.topic:'#day-1';
@@ -3870,34 +3962,47 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    const field=get(id),value=valueFor(id,data?.values||{});
    if(field.value!==value)field.value=value;
    if(field.closest('.inputTask'))field.oninput();
-   if(id.startsWith('memo'))memoMark(id);
-   if(id.startsWith('dayNote'))dayNoteMark(id);
+   markLoaded(id)
   }
   drawTasks();verbCells?.syncOld();
   if(val('portraitText')){get('portraitEditor').hidden=false}
   previews.forEach(fn=>fn());selection=data?.selection||{}
  }
- async function restore(){
+ async function restore(initial=false){
   const revision=stateRevision,entries=new Map();
-  await tx('readonly',s=>{
-   const cur=s.openCursor();
-   cur.onsuccess=()=>{const c=cur.result;if(c){entries.set(c.key,c.value);c.continue()}}
-  });
-  if(revision!==stateRevision||outstanding||working)return;
+  let keys,values;
+  await tx('readonly',s=>{keys=s.getAllKeys();values=s.getAll()},initial?8000:12000);
+  if(revision!==stateRevision||outstanding||working||failures.size)return false;
+  keys.result.forEach((k,i)=>entries.set(k,values.result[i]));
+  if(initial)portraitAPI.connect(db,entries.get('audience'));
+  if(entries.has(participantKey))setParticipant(entries.get(participantKey));
+  verbCells.loadRows(entries.get(verbCells.key));
   resetURLs();photos.clear();visuals.clear();
   applyForm(entries.get('form'));readResults(entries);
-  for(const id of ['hard','soft'])if(entries.get('form')?.values?.[id]===get(id).value)markProfile(id,true);
+  restoreDayNotes();restoreTasks();drawTasks();
+  for(let i=1;i<=4;i++){memoMark('memo'+i);dayNoteMark('dayNote'+i)}
+  for(const mark of nameMarks)mark.textContent=participantName()?'✓ '+savedTextLabel:'';
   for(const [k,v] of entries)if(/^(peer|[1-8]|portrait-(?:woman|man))$/.test(k)&&v instanceof Blob)photos.set(k,v);
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
-  previews.forEach(fn=>fn());renderVisuals();paint()
+  renderVisuals();paint();
+  for(const view of topicViews)if(view.entries().length)markStatus(view.status,true);
+  get('picMessage').textContent=Object.keys(selection).some(k=>photos.has(k))?'✓ '+savedTextLabel:'';
+  return true
  }
  const participantKey='amarant.participantName';
  const participantInputs=[...document.querySelectorAll('.participantName')];
  function participantName(){const v=participantInputs[0]?.value??'';return v.replace(/\s+/g,' ').trim()}
  function setParticipant(v,skip){for(const f of participantInputs)if(f!==skip&&f.value!==v)f.value=v}
  try{setParticipant(localStorage.getItem(participantKey)||'')}catch{}
- for(const f of participantInputs)f.addEventListener('input',()=>{setParticipant(f.value,f);try{if(f.value.trim())localStorage.setItem(participantKey,f.value);else localStorage.removeItem(participantKey)}catch{}});
- window.addEventListener('storage',e=>{if(e.key===participantKey)setParticipant(e.newValue||'')});
+ const nameMarks=participantInputs.map(badge);
+ let nameEdit=0;
+ for(const f of participantInputs)f.addEventListener('input',async()=>{
+  setParticipant(f.value,f);const token=++nameEdit;
+  for(const node of nameMarks)node.textContent='Сохраняем…';
+  try{if(f.value.trim())localStorage.setItem(participantKey,f.value);else localStorage.removeItem(participantKey)}catch{}
+  const ok=await storeState({result:{id:participantKey,value:f.value}});
+  if(token===nameEdit)for(const node of nameMarks)markStatus(node,ok)
+ });
  function participantFileTag(name){return name.replace(/[^\p{L}\p{N} \-]/gu,'').replace(/\s+/g,'_').replace(/_+/g,'_').replace(/^[_\-]+|[_\-]+$/g,'').slice(0,60)}
  let exportBusy=false;
  async function exportWork(onlyDay=0,statusEl=notice){
@@ -3968,35 +4073,105 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  clearWork.onclick=()=>{ask.hidden=false;get('declineBackup').focus();ask.scrollIntoView({block:'center'})};
  get('declineBackup').onclick=()=>{ask.hidden=true};
  accept.onclick=async()=>{
-  if(working||portraitAPI.busy()){notice.textContent='Подождите, пока загрузятся изображения и файлы.';return}
+  if(working||outstanding||portraitAPI.busy()){notice.textContent='Дождитесь завершения сохранения.';return}
   accept.disabled=true;get('training').inert=true;
   try{
    if(db)await tx('readwrite',s=>s.clear());
+   stateRevision++;pending.clear();failures.clear();
+   for(const id of draftKeys())forgetDraft(id,readDraft(id));
+   for(const node of nameMarks)node.textContent='';
    try{localStorage.removeItem(dayNoteKey)}catch{}
    try{localStorage.removeItem(tasksKey)}catch{}
    try{localStorage.removeItem(participantKey)}catch{}setParticipant('');
    verbCells?.clear();
    visuals.clear();readResults(new Map());clearForm();portraitAPI.restore(null);applyForm(null);paint();bus?.postMessage('changed');ask.hidden=true;
-   if(db){canSave=true;state.textContent=get('saveLabel').textContent='Автосохранение только в этом браузере'}
+   if(db){canSave=true;state.textContent='Карточка очищена';announce('ok','Карточка очищена')}
    notice.textContent='Работа удалена из браузера.'
   }catch{notice.textContent='Не удалось удалить работу.'}
   finally{accept.disabled=false;get('training').inert=false}
  };
- (async()=>{
+ function openCard(){
+  return new Promise((ok,no)=>{
+   const req=indexedDB.open('amarant-audience-card',1);
+   let expired=false;
+   const fail=()=>{expired=true;clearTimeout(timer);no(new Error('card-open'))};
+   const timer=setTimeout(fail,12000);
+   req.onupgradeneeded=()=>req.result.createObjectStore('card');
+   req.onerror=req.onblocked=fail;
+   req.onsuccess=()=>{
+    clearTimeout(timer);
+    if(expired)req.result.close();else ok(req.result)
+   }
+  })
+ }
+ async function recoverDrafts(){
+  const ids=draftKeys().filter(id=>readDraft(id));
+  if(!ids.length)return;
+  const done=[];
+  await tx('readwrite',s=>{
+   const request=s.get('form');
+   request.onsuccess=()=>{
+    const previous=request.result||{},values={...previous.values};
+    let selection=previous.selection||{},changed=false;
+    for(const id of ids){
+     const raw=readDraft(id);if(!raw)continue;
+     let draft;try{draft=JSON.parse(raw)}catch{continue}
+     if(typeof draft?.value!=='string')continue;
+     if(allFields.includes(id)){
+      values[id]=draft.value;selection=draft.selected||selection;changed=true
+     }else writeDelta(s,{id,value:draft.value});
+     done.push([id,raw])
+    }
+    if(changed)s.put({...previous,values,selection},'form')
+   }
+  });
+  for(const [id,raw] of done)forgetDraft(id,raw)
+ }
+ let loading=false,syncNeeded=false,syncing=false;
+ async function sync(){
+  syncNeeded=true;
+  if(!canSave||syncing||working||outstanding||failures.size)return;
+  syncing=true;
   try{
-   db=await new Promise((ok,no)=>{
-    let settled=false;const done=(fn,v)=>{if(!settled){settled=true;clearTimeout(tm);fn(v)}};
-    const tm=setTimeout(()=>done(no,new Error('idb-timeout')),2000);
-    const req=indexedDB.open('amarant-audience-card',1);req.onupgradeneeded=()=>req.result.createObjectStore('card');
-    req.onsuccess=()=>done(ok,req.result);req.onerror=e=>done(no,e);req.onblocked=e=>done(no,e)
-   });
-   await restore();restoreDayNotes();restoreTasks();drawTasks();canSave=true;for(let i=1;i<=4;i++){memoMark('memo'+i);dayNoteMark('dayNote'+i)}state.textContent='Личная карточка в этом браузере';
-   try{navigator.storage?.persist?.()}catch{}
-   try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=()=>{if(canSave&&!outstanding&&!working)restore().catch(offline)}}catch{}
-   if(!probeLocalStore())offline();
-  }catch{offline();restoreDayNotes();restoreTasks();drawTasks();renderVisuals();paint()}
-  finally{form.dataset.ready='yes';exportBusy=false;get('training').inert=false}
- })()
+   while(syncNeeded&&!working&&!outstanding&&!failures.size){
+    syncNeeded=false;
+    if(!await restore()){syncNeeded=true;break}
+   }
+  }catch{announce('error','Не удалось обновить данные из другой вкладки.');syncNeeded=true}
+  finally{syncing=false}
+ }
+ async function loadCard(){
+  if(loading||canSave)return;
+  loading=true;retry.hidden=true;clearWork.disabled=true;
+  const wait=message=>{state.textContent=message;announce('busy',message)};
+  wait('Открываем карточку…');
+  for(let attempt=0;attempt<2;attempt++){
+   const slow=setTimeout(()=>wait('Ждём данные из браузера. Поля откроются после загрузки.'),1800);
+   try{
+    db=await openCard();
+    await recoverDrafts();
+    if(!await restore(true))throw new Error('card-load-interrupted');
+    canSave=true;loading=false;clearWork.disabled=false;form.dataset.ready='yes';
+    for(const work of document.querySelectorAll('.dayContents:not([hidden])'))work.inert=false;
+    requestAnimationFrame(()=>{growTasks();verbCells.growAll()});
+    state.textContent='Личная карточка в этом браузере';
+    announce('ok',get('resume').hidden&&!participantName()?'Автосохранение включено в этом браузере':'✓ Сохранено в этом браузере · Карточка загружена');
+    try{navigator.storage?.persist?.().catch(()=>{})}catch{}
+    try{bus=new BroadcastChannel('amarant-audience-card');bus.onmessage=sync}catch{}
+    window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
+    db.onversionchange=()=>{db.close();canSave=false;announce('error','Хранилище закрыто. Изменения не сохраняются.')};
+    return
+   }catch{
+    db?.close();db=null;
+    if(!attempt)wait('Пробуем открыть карточку ещё раз…')
+   }finally{clearTimeout(slow)}
+  }
+  loading=false;retry.hidden=false;
+  state.textContent='Карточка не открылась';
+  announce('error','Не удалось прочитать карточку. Не очищайте данные браузера. Повторите загрузку.')
+ }
+ retry.onclick=loadCard;
+ loadCard()
 }
 audienceWorkshop();
 const amarantTitle=document.querySelector('meta[property="og:title"]').content;
