@@ -1030,6 +1030,31 @@ body.firstDayLocked #workNav a:not([href="#day-1"]),body.firstDayLocked #rules a
 .participantCard input:focus{outline:3px solid #2f5f8f55;border-color:#2f5f8f}
 .participantCard .participantHint{margin:8px 0 0;color:#3b4a5a;font-size:15px;line-height:1.4}
 @media(max-width:560px){.participantCard{padding:12px}.participantCard input{max-width:none}}
+.verbCells{margin:14px 0 16px}
+.verbCellsLead{margin:0 0 10px;color:var(--copy,#3b3336);font-size:16px}
+.verbCellsScroll{max-width:100%}
+.verbCellsTable{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e4d6db;border-radius:12px;overflow:hidden;background:#fff}
+.verbCellsTable th{background:#a50650;color:#fff;text-align:left;padding:10px 12px;font-size:15px}
+.verbCellsTable td{border-top:1px solid #eadde2;padding:8px 10px;vertical-align:top}
+.verbCellsTable td.verbName{width:30%;min-width:150px}
+.verbCellsTable td.verbName b{display:inline-block;padding:6px 10px;border-radius:8px;background:#fff2f8;color:#8a0a45;font-weight:700;overflow-wrap:anywhere}
+.verbCellsTable td.verbName input{width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1px solid #dbcbd2;border-radius:8px;font:700 16px/1.3 inherit;color:#8a0a45}
+.verbCellsTable textarea{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 10px;border:1px solid #dbcbd2;border-radius:8px;font:16px/1.4 inherit;resize:vertical;overflow:hidden}
+.verbCellsTable textarea:focus,.verbCellsTable td.verbName input:focus{outline:3px solid #b90d5d33;border-color:#bd075d}
+.verbCellsTable .verbDel{margin-top:6px;padding:4px 10px;font-size:13px;border:1px solid #dbcbd2;border-radius:8px;background:#fff;color:#6b5a61;cursor:pointer}
+.verbCellsActions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.verbCellsActions button{padding:9px 14px;border:1px solid #bd075d;border-radius:10px;background:#fff;color:#970748;font:650 15px/1.3 inherit;cursor:pointer}
+.verbCellsActions .verbCellsStatus{font-size:14px;color:#235624}
+.verbOldLabel{margin-top:14px}
+@media(max-width:560px){
+.verbCellsTable,.verbCellsTable tbody{display:block}
+.verbCellsTable thead{display:none}
+.verbCellsTable tr{display:block;border-top:1px solid #eadde2;padding:10px 10px 12px}
+.verbCellsTable tbody tr:first-child{border-top:0}
+.verbCellsTable td{display:block;border:0;padding:0;width:auto;min-width:0}
+.verbCellsTable td.verbName{margin-bottom:6px}
+.verbCellsTable textarea{min-height:76px}
+}
 #training details.takenBox{margin:0}
 #training details.takenBox>summary{cursor:pointer;font:700 clamp(17px,1.8vw,20px)/1.3 system-ui,-apple-system,sans-serif;color:#163d34;padding:4px 0}
 #training #occupied details.takenBox #taken-text{font:normal 13px/1.5 system-ui,-apple-system,sans-serif;padding:8px 12px;margin:8px 0;border-left-width:3px}
@@ -2888,9 +2913,10 @@ function showPhase(id){
  }
  if(found>=0)get('profile').open=true
 }
+let verbCells;
 function updateGuide(hards,enough){
  const has=id=>!!get(id).value.trim();
- const ok=[enough,has('verbs'),has('speech'),get('chosenPics').children.length===(get('sex').value==='any'?2:1)];
+ const ok=[enough,has('verbs')||!!verbCells?.filled(),has('speech'),get('chosenPics').children.length===(get('sex').value==='any'?2:1)];
  document.querySelectorAll('.progressSteps a').forEach((a,n)=>{
   a.classList.toggle('completed',!!ok[n]);
   a.setAttribute('aria-label',flowSteps[n][1]+(ok[n]?', готово':''))
@@ -2912,7 +2938,7 @@ function updateGuide(hards,enough){
  }
  const preview=get('portraitPreview');preview.replaceChildren();
  for(const [id,title] of [['hard','Харды'],['soft','Софты — черты характера'],['verbs','Поведенческий портрет'],['speech','Речь покупателя']]){
-  const block=el('div');block.append(el('b',title),el('p',id==='hard'?hards:get(id).value.trim()||'Пока не заполнено'),guidedLink(id==='verbs'?'verbTask':id==='speech'?'speechTask':'basics','Изменить','pencil'));preview.append(block)
+  const block=el('div');block.append(el('b',title),el('p',id==='hard'?hards:(id==='verbs'?[verbCells?.plainText(),get(id).value.trim()].filter(Boolean).join('\n'):get(id).value.trim())||'Пока не заполнено'),guidedLink(id==='verbs'?'verbTask':id==='speech'?'speechTask':'basics','Изменить','pencil'));preview.append(block)
  }
 }
 const pluginGuide=(()=>{
@@ -3485,6 +3511,80 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
  for(const [id,title] of [['verbs','Поведенческий портрет'],['speech','Речевой портрет']]){
   const block=el('div');get(id).closest('label').after(block);answerTools(get(id),title,block)
  }
+ const verbCellsAPI=(()=>{
+  const list=["Анализирует", "Беспокоится", "Боится", "Борется", "Вдохновляется", "Водит", "Восхищается", "Гордится", "Дорожит", "Дружит", "Ее/его развлекают", "Ее/его раздражает", "Ждет", "Завидует", "Зависит от", "Избегает", "Имеет", "Инвестирует", "Интересуется", "Ищет", "Копит", "Ловит", "Любит", "Любуется", "Мечтает о", "Налаживает/укрепляет", "Наслаждается", "Настораживается на", "Нежится", "Ненавидит", "Одевается", "Одевается в стиле", "Отвращается", "Отдыхает", "Планирует", "Путешествует", "Радуется", "Разбирается в", "Регулярно посещает", "Рекомендует", "Следит", "Слушает", "Смотрит", "Собирает", "Стремится", "Устаёт", "Хочет", "Ценит", "Читает", "Экономит"];
+  const key='amarant.verbCells.v1';
+  const verbsField=get('verbs'),label=verbsField.closest('label');
+  let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+  const texts=Array.isArray(saved.texts)?saved.texts:[];
+  let extra=Array.isArray(saved.extra)?saved.extra.filter(x=>x&&typeof x==='object').map(x=>({verb:String(x.verb||''),text:String(x.text||'')})):[];
+  const box=el('div');box.className='verbCells';box.id='verbCellsBox';
+  const lead=el('p','Расшифруйте каждый глагол в своей ячейке. Всё сохраняется автоматически.');lead.className='verbCellsLead';
+  const scroll=el('div');scroll.className='verbCellsScroll';
+  const table=el('table');table.className='verbCellsTable';
+  table.innerHTML='<thead><tr><th scope="col">Глагол</th><th scope="col">Расшифровка</th></tr></thead>';
+  const tbody=el('tbody');table.append(tbody);scroll.append(table);
+  const actions=el('div');actions.className='verbCellsActions';
+  const add=el('button','+ Добавить глагол');add.type='button';add.id='verbAdd';
+  const status=el('span');status.className='verbCellsStatus';status.setAttribute('role','status');
+  actions.append(add,status);
+  box.append(lead,scroll,actions);
+  label.before(box);
+  label.classList.add('verbOldLabel');
+  const grow=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight)+2)+'px'};
+  function save(){try{localStorage.setItem(key,JSON.stringify({texts:list.map((v,i)=>texts[i]||''),extra}))}catch{}status.textContent='Сохранено в этом браузере'}
+  function area(value,name,oninput){
+   const t=el('textarea');t.rows=2;t.value=value||'';t.placeholder='Как это проявляется в жизни и покупках...';t.setAttribute('aria-label','Расшифровка: '+name);t.autocomplete='off';
+   t.addEventListener('input',()=>{oninput(t.value);grow(t);save();updateGuideLater()});
+   return t
+  }
+  function updateGuideLater(){try{verbsField.dispatchEvent(new Event('verbcells'))}catch{}}
+  function render(){
+   tbody.replaceChildren();
+   list.forEach((verb,i)=>{
+    const tr=el('tr');tr.className='verbRow';
+    const td1=el('td');td1.className='verbName';const b=el('b',verb);td1.append(b);
+    const td2=el('td');const t=area(texts[i],verb,v=>{texts[i]=v});td2.append(t);
+    tr.append(td1,td2);tbody.append(tr)
+   });
+   extra.forEach((row,i)=>{
+    const tr=el('tr');tr.className='verbRow verbExtra';
+    const td1=el('td');td1.className='verbName';
+    const inp=el('input');inp.type='text';inp.value=row.verb;inp.placeholder='Свой глагол';inp.maxLength=60;inp.setAttribute('aria-label','Свой глагол');
+    inp.addEventListener('input',()=>{row.verb=inp.value;save()});
+    const del=el('button','Убрать');del.type='button';del.className='verbDel';del.setAttribute('aria-label','Убрать свой глагол');
+    del.onclick=()=>{extra.splice(i,1);save();render();updateGuideLater()};
+    td1.append(inp,del);
+    const td2=el('td');td2.append(area(row.text,row.verb||'свой глагол',v=>{row.text=v}));
+    tr.append(td1,td2);tbody.append(tr)
+   });
+   requestAnimationFrame(()=>tbody.querySelectorAll('textarea').forEach(grow))
+  }
+  add.onclick=()=>{extra.push({verb:'',text:''});save();render();const ins=tbody.querySelectorAll('.verbExtra input');ins[ins.length-1]?.focus()};
+  function syncOld(){
+   const hasOld=!!verbsField.value.trim();
+   label.hidden=!hasOld;
+   const oldTitle=label.firstChild;if(oldTitle&&oldTitle.nodeType===3)oldTitle.textContent='Прежняя запись поведенческого портрета';
+  }
+  verbsField.addEventListener('input',syncOld);
+  render();syncOld();
+  const filled=()=>list.some((v,i)=>(texts[i]||'').trim())||extra.some(r=>r.verb.trim()||r.text.trim());
+  function exportHTML(){
+   const rows=list.map((v,i)=>[v,(texts[i]||'').trim()]);
+   for(const r of extra)if(r.verb.trim()||r.text.trim())rows.push([r.verb.trim()||'Свой глагол',r.text.trim()]);
+   if(!rows.some(([,t])=>t))return '';
+   return '<h2>Поведенческий портрет: расшифровка глаголов</h2><div class="tableScroll"><table class="verbExport"><tr><th>Глагол</th><th>Расшифровка</th></tr>'+rows.map(([v,t])=>'<tr><td><b>'+escapeHTML(v)+'</b></td><td style="white-space:pre-wrap">'+(t?escapeHTML(t):'')+'</td></tr>').join('')+'</table></div>'
+  }
+  function plainText(){
+   const rows=list.map((v,i)=>[v,(texts[i]||'').trim()]).concat(extra.filter(r=>r.verb.trim()||r.text.trim()).map(r=>[r.verb.trim()||'Свой глагол',r.text.trim()]));
+   return rows.filter(([,t])=>t).map(([v,t])=>v+': '+t).join('\n')
+  }
+  function clear(){texts.length=0;extra=[];try{localStorage.removeItem(key)}catch{};status.textContent='';render();syncOld()}
+  window.addEventListener('resize',()=>tbody.querySelectorAll('textarea').forEach(grow));
+  return {filled,exportHTML,plainText,clear,syncOld,growAll:()=>tbody.querySelectorAll('textarea').forEach(grow)}
+ })();
+ verbCells=verbCellsAPI;
+
  function readResults(entries){
   for(const {field,mark} of results){
    const value=entries.get(field.id)||'';
@@ -3716,7 +3816,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    if(id.startsWith('memo'))memoMark(id);
    if(id.startsWith('dayNote'))dayNoteMark(id);
   }
-  drawTasks();
+  drawTasks();verbCells?.syncOld();
   if(val('portraitText')){get('portraitEditor').hidden=false}
   previews.forEach(fn=>fn());selection=data?.selection||{}
  }
@@ -3772,6 +3872,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    for(let day=1;day<=4;day++){
     if(onlyDay&&day!==onlyDay)continue;
     const content=[];if(day===1&&(intro||attachment))content.push(intro,attachment);
+    if(day===1){const vt=verbCells?.exportHTML();if(vt)content.push(vt)}
     for(const {topic,title,final,platform,names,answer,question,inputTitle,pictures} of sections.filter(section=>section.day===day)){
      if(!final&&!platform&&!names.some(([,value])=>value.trim())&&!answer.trim()&&!question.trim()&&!pictures.length&&!(day===1&&figures.length))continue;
      content.push('<h2>'+escapeHTML(title)+'</h2>');
@@ -3794,7 +3895,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
     if((data['dayNote'+day]||'').trim())content.push(block('Мои заметки по тренингу — День '+day,data['dayNote'+day]));
     if(content.length)body.push('<h2 class="day">'+escapeHTML(dayHeading(day))+'</h2>',...content)
    }
-   const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>AMARANT · Моя работа</title><style>body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b,a{color:#ae0855}.who{margin:4px 0 18px;font-size:20px}.day{color:#235624;border-top:2px solid #bdddb1;padding-top:20px;margin-top:36px}h2{break-after:avoid}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:18px}figure{margin:0;break-inside:avoid}img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff2f8;border-radius:10px}</style><b>AMARANT</b><h1>Моя работа</h1><p class="who"><b>Участник:</b> ${escapeHTML(participantName()||'не указано')}</p>`;
+   const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>AMARANT · Моя работа</title><style>body{font:17px/1.5 system-ui;color:#251f22;margin:auto;padding:5%;max-width:860px;overflow-wrap:anywhere}p{white-space:pre-wrap}.tableScroll{max-width:100%;overflow:auto;margin:12px 0}.tableScroll table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tableScroll th,.tableScroll td{white-space:pre-wrap;min-width:105px;padding:10px;border:1px solid #e4d6db;text-align:left;overflow-wrap:anywhere;position:static}.tableScroll th{background:#a50650;color:white}.tableScroll tr:nth-child(odd) td{background:#f1f8ed}h2,b,a{color:#ae0855}.who{margin:4px 0 18px;font-size:20px}.verbExport td:first-child{white-space:nowrap;width:30%}.day{color:#235624;border-top:2px solid #bdddb1;padding-top:20px;margin-top:36px}h2{break-after:avoid}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:18px}figure{margin:0;break-inside:avoid}img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff2f8;border-radius:10px}</style><b>AMARANT</b><h1>Моя работа</h1><p class="who"><b>Участник:</b> ${escapeHTML(participantName()||'не указано')}</p>`;
    if(!body.length)body.push('<p>'+(onlyDay?'В работе '+onlyDay+' дня пока нет записей.':'В работе пока нет записей.')+'</p>');
    const who=participantFileTag(participantName());
    const fileName=(onlyDay?'AMARANT — работа '+onlyDay+' дня':'AMARANT — отчёт за все 4 дня')+(who?' — '+who:'')+'.html';
@@ -3815,6 +3916,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
    try{localStorage.removeItem(dayNoteKey)}catch{}
    try{localStorage.removeItem(tasksKey)}catch{}
    try{localStorage.removeItem(participantKey)}catch{}setParticipant('');
+   verbCells?.clear();
    visuals.clear();readResults(new Map());clearForm();portraitAPI.restore(null);applyForm(null);paint();bus?.postMessage('changed');ask.hidden=true;
    if(db){canSave=true;state.textContent=get('saveLabel').textContent='Автосохранение только в этом браузере'}
    notice.textContent='Работа удалена из браузера.'
