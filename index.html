@@ -3831,8 +3831,22 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   paint();storeState({field:'sex',selection:true})
  }
  get('photoMode').onchange=()=>{const previous=val('sex');get('sex').value=get('photoMode').value;changeSex(previous)};
- for(const id of fields)get(id).addEventListener('input',()=>{
-  if(id==='sex')changeSex(get('photoMode').value);else{update();storeState({field:id})}
+ const profileStatus={},profileRevision={hard:0,soft:0};
+ for(const id of ['hard','soft']){
+  const status=el('span');status.className='resultStatus';status.setAttribute('role','status');
+  get(id).after(status);profileStatus[id]=status
+ }
+ function markProfile(id,saved){
+  const status=profileStatus[id];
+  status.textContent=saved?(get(id).value.trim()?'Сохранено в этом браузере':''):'Не сохранено. Скачайте работу перед выходом.';
+  status.classList.toggle('notSaved',!saved)
+ }
+ for(const id of fields)get(id).addEventListener('input',async()=>{
+  if(id==='sex'){changeSex(get('photoMode').value);return}
+  const revision=id in profileRevision?++profileRevision[id]:0;
+  if(profileStatus[id])profileStatus[id].textContent='Сохраняем…';
+  update();const saved=await storeState({field:id});
+  if(profileStatus[id]&&profileRevision[id]===revision)markProfile(id,saved)
  });
  get('series').onchange=update;
  function clearForm(){
@@ -3872,6 +3886,7 @@ function answerTools(field,title,host,final,finalLabel='Финальное по�
   if(revision!==stateRevision||outstanding||working)return;
   resetURLs();photos.clear();visuals.clear();
   applyForm(entries.get('form'));readResults(entries);
+  for(const id of ['hard','soft'])if(entries.get('form')?.values?.[id]===get(id).value)markProfile(id,true);
   for(const [k,v] of entries)if(/^(peer|[1-8]|portrait-(?:woman|man))$/.test(k)&&v instanceof Blob)photos.set(k,v);
   for(const view of topicViews)for(const key of view.keys)if(entries.get(key) instanceof Blob)visuals.set(key,entries.get(key));
   previews.forEach(fn=>fn());renderVisuals();paint()
